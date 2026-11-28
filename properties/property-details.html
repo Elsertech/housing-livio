@@ -352,57 +352,77 @@
 <!-- ADMINISTRATOR DECISION -->
 <section class="review-section">
 
-                <h2>Administrator Decision</h2>
+    <h2>Administrator Decision</h2>
 
-                <p>
-                    Review the property information and evidence before
-                    making a verification decision.
-                </p>
+    <p>
+        Property verification and publication are separate approval stages.
+        Review the evidence before making a decision.
+    </p>
 
-                <label for="rejection-reason">
-                    Rejection or correction notes
-                </label>
+    <label for="rejection-reason">
+        Review notes (required for corrections and rejection)
+    </label>
 
-                <textarea
-                    id="rejection-reason"
-                    placeholder="Enter your review notes here..."
-                ></textarea>
+    <textarea
+        id="rejection-reason"
+        placeholder="Enter your review notes here..."
+    ></textarea>
 
-                <div class="review-actions">
+    <div class="review-actions">
 
-                    <button
-                        type="button"
-                        class="approve-button"
-                        id="approve-property"
-                    >
-                        Verify Property
-                    </button>
+        <button
+            type="button"
+            class="approve-button"
+            id="verify-property"
+            style="display:none;"
+        >
+            Verify Property
+        </button>
 
-                    <button
-                        type="button"
-                        class="correction-button"
-                        id="request-corrections"
-                    >
-                        Request Corrections
-                    </button>
+        <button
+            type="button"
+            class="correction-button"
+            id="request-corrections"
+            style="display:none;"
+        >
+            Request Corrections
+        </button>
 
-                    <button
-                        type="button"
-                        class="reject-button"
-                        id="reject-property"
-                    >
-                        Reject Property
-                    </button>
+        <button
+            type="button"
+            class="reject-button"
+            id="reject-verification"
+            style="display:none;"
+        >
+            Reject Verification
+        </button>
 
-                </div>
+        <button
+            type="button"
+            class="approve-button"
+            id="approve-publication"
+            style="display:none;"
+        >
+            Approve Publication
+        </button>
 
-                <p style="margin-top:18px;color:#687080;">
-                    Publication will only be enabled after the required
-                    landlord and property verification checks are complete.
-                </p>
+        <button
+            type="button"
+            class="approve-button"
+            id="publish-property"
+            style="display:none;"
+        >
+            Publish Property
+        </button>
 
-            </section>
+    </div>
 
+    <p style="margin-top:18px;color:#687080;">
+        A property must be verified before publication approval.
+        Only the Super Admin can publish an approved property.
+    </p>
+
+</section>
         </div>
 
     </main>
@@ -411,22 +431,20 @@
 
 
 <!-- ADMIN AUTHENTICATION AND PROPERTY DETAILS -->
-<script type="module">
 
+<script type="module">
     import { requireAdmin } from "../js/admin-guard.js";
 
     const admin = await requireAdmin();
 
     if (admin) {
-
         const { loadAdminPropertyDetails } =
             await import("../js/admin-property-detail.js");
 
-        loadAdminPropertyDetails();
-
+        await loadAdminPropertyDetails(admin.role);
     }
-
 </script>
+
 
 </body>
 </html>

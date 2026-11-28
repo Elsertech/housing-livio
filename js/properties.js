@@ -1,7 +1,12 @@
 
 import { supabase } from "./supabase.js";
 
-const COVER_BUCKET = "property-covers";
+// ========================================
+// CONFIGURATION
+// ========================================
+
+const COVER_BUCKET = "property-unit-photos";
+const PHOTO_EXPIRY = 3600;
 
 let allProperties = [];
 
@@ -29,23 +34,14 @@ function escapeHTML(value) {
     })[character]);
 }
 
-function getCoverUrl(storagePath) {
-    if (!storagePath) return null;
-
-    const { data } = supabase.storage
-        .from(COVER_BUCKET)
-        .getPublicUrl(storagePath);
-
-    return data?.publicUrl || null;
-}
-
-
 // ========================================
-// LOAD PROPERTY COVER PHOTOGRAPHS
+// LOAD PRIVATE PROPERTY COVER PHOTOGRAPHS
 // ========================================
 
 async function loadCoverPhotos(propertyIds) {
-    if (!propertyIds.length) return {};
+    if (!propertyIds || propertyIds.length === 0) {
+        return {};
+    }
 
     const { data, error } = await supabase
         .from("property_images")
@@ -54,26 +50,55 @@ async function loadCoverPhotos(propertyIds) {
         .eq("is_cover", true);
 
     if (error) {
-        console.error("Property cover photo error:", error);
+        console.error(
+            "Property cover database error:",
+            error.message
+        );
         return {};
     }
 
     const photos = {};
 
-    (data || []).forEach(photo => {
-        photos[photo.property_id] = getCoverUrl(photo.storage_path);
-    });
+    await Promise.all(
+        (data || []).map(async photo => {
+
+            if (!photo.storage_path) {
+                return;
+            }
+
+            const { data: signedData, error: signedError } =
+                await supabase.storage
+                    .from(COVER_BUCKET)
+                    .createSignedUrl(
+                        photo.storage_path,
+                        PHOTO_EXPIRY
+                    );
+
+            if (signedError) {
+                console.error(
+                    `Cover image error for property ${photo.property_id}:`,
+                    signedError.message
+                );
+                return;
+            }
+
+            if (signedData?.signedUrl) {
+                photos[photo.property_id] = signedData.signedUrl;
+            }
+        })
+    );
 
     return photos;
 }
-
 
 // ========================================
 // LOAD AVAILABLE RENTAL UNITS
 // ========================================
 
 async function loadPropertyUnits(propertyIds) {
-    if (!propertyIds.length) return {};
+    if (!propertyIds || propertyIds.length === 0) {
+        return {};
+    }
 
     const { data, error } = await supabase
         .from("property_units")
@@ -92,7 +117,9 @@ async function loadPropertyUnits(propertyIds) {
         .eq("availability_status", "available");
 
     if (error) {
-        throw new Error("Unable to load available rental units: " + error.message);
+        throw new Error(
+            "Unable to load available rental units: " + error.message
+        );
     }
 
     const unitsByProperty = {};
@@ -108,7 +135,6 @@ async function loadPropertyUnits(propertyIds) {
     return unitsByProperty;
 }
 
-
 // ========================================
 // LOAD PUBLIC PROPERTIES
 // ========================================
@@ -119,12 +145,21 @@ async function loadProperties() {
     const results = getElement("property-results");
     const empty = getElement("no-properties");
 
+    if (!loading || !errorBox || !results || !empty) {
+        console.error(
+            "LIVIO marketplace: One or more required HTML elements are missing."
+        );
+        return;
+    }
+
     loading.hidden = false;
     errorBox.hidden = true;
     empty.hidden = true;
     results.innerHTML = "";
 
     try {
+
+        // Only retrieve approved public listings
         const { data, error } = await supabase
             .from("properties")
             .select(`
@@ -144,20 +179,26 @@ async function loadProperties() {
             .eq("verification_status", "verified")
             .order("created_at", { ascending: false });
 
-        if (error) throw error;
+        if (error) {
+            throw error;
+        }
 
         const properties = data || [];
 
-        if (!properties.length) {
+        if (properties.length === 0) {
             allProperties = [];
+
             updatePropertyCount(0);
+
             loading.hidden = true;
             empty.hidden = false;
+
             return;
         }
 
         const propertyIds = properties.map(property => property.id);
 
+        // Load units and private cover photographs together
         const [unitsByProperty, coverPhotos] = await Promise.all([
             loadPropertyUnits(propertyIds),
             loadCoverPhotos(propertyIds)
@@ -175,7 +216,7 @@ async function loadProperties() {
 
         updatePropertyCount(allProperties.length);
 
-        if (!allProperties.length) {
+        if (allProperties.length === 0) {
             empty.hidden = false;
             return;
         }
@@ -183,14 +224,18 @@ async function loadProperties() {
         renderProperties(allProperties);
 
     } catch (error) {
-        console.error("LIVIO property loading error:", error);
+
+        console.error(
+            "LIVIO property loading error:",
+            error
+        );
 
         loading.hidden = true;
         errorBox.hidden = false;
+
         updatePropertyCount(0);
     }
 }
-
 
 // ========================================
 // PROPERTY COUNT
@@ -200,10 +245,10 @@ function updatePropertyCount(count) {
     const element = getElement("property-count");
 
     if (element) {
-        element.textContent = `${count} ${count === 1 ? "property" : "properties"} found`;
+        element.textContent =
+            `${count} ${count === 1 ? "property" : "properties"} found`;
     }
 }
-
 
 // ========================================
 // RENDER PROPERTY CARDS
@@ -213,9 +258,13 @@ function renderProperties(properties) {
     const container = getElement("property-results");
     const empty = getElement("no-properties");
 
+    if (!container || !empty) {
+        return;
+    }
+
     container.innerHTML = "";
 
-    if (!properties.length) {
+    if (!properties || properties.length === 0) {
         empty.hidden = false;
         updatePropertyCount(0);
         return;
@@ -225,6 +274,7 @@ function renderProperties(properties) {
     updatePropertyCount(properties.length);
 
     properties.forEach(property => {
+
         const availableRents = property.units
             .map(unit => Number(unit.rent_amount))
             .filter(Number.isFinite);
@@ -233,12 +283,12 @@ function renderProperties(properties) {
             ? Math.min(...availableRents)
             : 0;
 
-        const unitTypes = [
-            ...new Set(property.units.map(unit => unit.unit_type).filter(Boolean))
-        ];
-
         const bedrooms = [
-            ...new Set(property.units.map(unit => unit.bedrooms).filter(value => value !== null))
+            ...new Set(
+                property.units
+                    .map(unit => unit.bedrooms)
+                    .filter(value => value !== null)
+            )
         ];
 
         const location = [
@@ -246,24 +296,32 @@ function renderProperties(properties) {
             property.county
         ].filter(Boolean).join(", ");
 
+        // Property cover image or fallback placeholder
         const image = property.coverPhoto
-            ? `<img src="${escapeHTML(property.coverPhoto)}"
-                    alt="${escapeHTML(property.property_name)}"
-                    loading="lazy">`
+            ? `<img
+                    src="${escapeHTML(property.coverPhoto)}"
+                    alt="${escapeHTML(property.property_name || "Property cover")}"
+                    loading="lazy"
+                    onerror="this.onerror=null;this.parentElement.innerHTML='<div class=&quot;property-image-placeholder&quot;><i class=&quot;fas fa-house&quot;></i></div>';"
+                >`
             : `<div class="property-image-placeholder">
                     <i class="fas fa-house"></i>
                </div>`;
 
         const card = document.createElement("article");
+
         card.className = "public-property-card";
 
         card.innerHTML = `
             <div class="public-property-image">
+
                 ${image}
+
                 <span class="verified-label">
                     <i class="fas fa-circle-check"></i>
                     LIVIO Verified
                 </span>
+
             </div>
 
             <div class="public-property-content">
@@ -272,36 +330,57 @@ function renderProperties(properties) {
                     ${escapeHTML(property.property_type || "Rental property")}
                 </span>
 
-                <h3>${escapeHTML(property.property_name)}</h3>
+                <h3>
+                    ${escapeHTML(property.property_name || "Unnamed Property")}
+                </h3>
 
                 <p class="public-property-location">
                     <i class="fas fa-location-dot"></i>
-                    ${escapeHTML(location || property.location_details || "Location not provided")}
+                    ${escapeHTML(
+                        location ||
+                        property.location_details ||
+                        "Location not provided"
+                    )}
                 </p>
 
                 <div class="public-property-features">
+
                     <span>
                         <i class="fas fa-door-open"></i>
-                        ${property.units.length} available ${property.units.length === 1 ? "unit" : "units"}
+                        ${property.units.length}
+                        available ${property.units.length === 1 ? "unit" : "units"}
                     </span>
 
                     <span>
                         <i class="fas fa-bed"></i>
-                        ${bedrooms.length ? escapeHTML(bedrooms.join(", ")) + " bedroom options" : "Bedrooms vary"}
+                        ${
+                            bedrooms.length
+                                ? escapeHTML(bedrooms.join(", ")) + " bedroom options"
+                                : "Bedrooms vary"
+                        }
                     </span>
+
                 </div>
 
                 <div class="public-property-bottom">
 
                     <div class="property-price">
+
                         <small>Starting from</small>
-                        <strong>KSh ${formatRent(lowestRent)}</strong>
+
+                        <strong>
+                            KSh ${formatRent(lowestRent)}
+                        </strong>
+
                         <small>/ month</small>
+
                     </div>
 
-                    <button type="button"
-                            class="view-property-button"
-                            data-property-id="${escapeHTML(property.id)}">
+                    <button
+                        type="button"
+                        class="view-property-button"
+                        data-property-id="${escapeHTML(property.id)}"
+                    >
                         View property
                         <i class="fas fa-arrow-right"></i>
                     </button>
@@ -314,37 +393,69 @@ function renderProperties(properties) {
         container.appendChild(card);
     });
 
-    container.querySelectorAll(".view-property-button").forEach(button => {
-        button.addEventListener("click", () => {
-            const propertyId = button.dataset.propertyId;
+    // Property details navigation
+    container
+        .querySelectorAll(".view-property-button")
+        .forEach(button => {
 
-            window.location.href =
-                `properties/property-details.html?id=${encodeURIComponent(propertyId)}`;
+            button.addEventListener("click", () => {
+
+                const propertyId = button.dataset.propertyId;
+
+                if (!propertyId) {
+                    return;
+                }
+
+                window.location.href =
+                    `properties/property-details.html?id=${encodeURIComponent(propertyId)}`;
+            });
         });
-    });
 }
-
 
 // ========================================
 // SEARCH AND FILTER
 // ========================================
 
 function filterProperties(event) {
-    if (event) event.preventDefault();
+    if (event) {
+        event.preventDefault();
+    }
 
-    const location = getElement("location-filter").value.trim().toLowerCase();
-    const type = getElement("type-filter").value.trim().toLowerCase();
-    const minPrice = Number(getElement("min-price").value) || 0;
-    const maxPrice = Number(getElement("max-price").value) || Infinity;
-    const bedrooms = getElement("bedrooms-filter").value;
+    const locationElement = getElement("location-filter");
+    const typeElement = getElement("type-filter");
+    const minPriceElement = getElement("min-price");
+    const maxPriceElement = getElement("max-price");
+    const bedroomsElement = getElement("bedrooms-filter");
 
-    let filtered = allProperties.filter(property => {
+    if (
+        !locationElement ||
+        !typeElement ||
+        !minPriceElement ||
+        !maxPriceElement ||
+        !bedroomsElement
+    ) {
+        return;
+    }
+
+    const location = locationElement.value.trim().toLowerCase();
+    const type = typeElement.value.trim().toLowerCase();
+
+    const minPrice = Number(minPriceElement.value) || 0;
+    const maxPrice = Number(maxPriceElement.value) || Infinity;
+
+    const bedrooms = bedroomsElement.value;
+
+    const filtered = allProperties.filter(property => {
+
         const searchableLocation = [
             property.county,
             property.town,
             property.location_details,
             property.address
-        ].filter(Boolean).join(" ").toLowerCase();
+        ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
 
         const locationMatches =
             !location || searchableLocation.includes(location);
@@ -357,18 +468,26 @@ function filterProperties(event) {
             );
 
         const unitMatches = property.units.filter(unit => {
+
             const rent = Number(unit.rent_amount) || 0;
 
-            const priceMatches = rent >= minPrice && rent <= maxPrice;
+            const priceMatches =
+                rent >= minPrice && rent <= maxPrice;
 
             let bedroomMatches = true;
 
             if (bedrooms === "0") {
+
                 bedroomMatches = Number(unit.bedrooms || 0) === 0;
+
             } else if (bedrooms === "4") {
+
                 bedroomMatches = Number(unit.bedrooms || 0) >= 4;
+
             } else if (bedrooms) {
-                bedroomMatches = Number(unit.bedrooms) === Number(bedrooms);
+
+                bedroomMatches =
+                    Number(unit.bedrooms) === Number(bedrooms);
             }
 
             return priceMatches && bedroomMatches;
@@ -384,33 +503,53 @@ function filterProperties(event) {
     sortAndRender(filtered);
 }
 
-
 // ========================================
 // SORT PROPERTIES
 // ========================================
 
 function sortAndRender(properties) {
-    const sortValue = getElement("sort-properties").value;
+    const sortElement = getElement("sort-properties");
+
+    const sortValue = sortElement
+        ? sortElement.value
+        : "newest";
 
     const sorted = [...properties];
 
     if (sortValue === "price-low") {
+
         sorted.sort((a, b) => {
-            const priceA = Math.min(...a.filteredUnits.map(unit => Number(unit.rent_amount)));
-            const priceB = Math.min(...b.filteredUnits.map(unit => Number(unit.rent_amount)));
+
+            const priceA = Math.min(
+                ...a.filteredUnits.map(unit => Number(unit.rent_amount))
+            );
+
+            const priceB = Math.min(
+                ...b.filteredUnits.map(unit => Number(unit.rent_amount))
+            );
+
             return priceA - priceB;
         });
     }
 
     if (sortValue === "price-high") {
+
         sorted.sort((a, b) => {
-            const priceA = Math.min(...a.filteredUnits.map(unit => Number(unit.rent_amount)));
-            const priceB = Math.min(...b.filteredUnits.map(unit => Number(unit.rent_amount)));
+
+            const priceA = Math.min(
+                ...a.filteredUnits.map(unit => Number(unit.rent_amount))
+            );
+
+            const priceB = Math.min(
+                ...b.filteredUnits.map(unit => Number(unit.rent_amount))
+            );
+
             return priceB - priceA;
         });
     }
 
     if (sortValue === "newest") {
+
         sorted.sort((a, b) =>
             new Date(b.created_at) - new Date(a.created_at)
         );
@@ -424,13 +563,16 @@ function sortAndRender(properties) {
     renderProperties(propertiesToRender);
 }
 
-
 // ========================================
 // CLEAR FILTERS
 // ========================================
 
 function clearFilters() {
-    getElement("property-filter-form").reset();
+    const form = getElement("property-filter-form");
+
+    if (form) {
+        form.reset();
+    }
 
     allProperties.forEach(property => {
         delete property.filteredUnits;
@@ -438,7 +580,6 @@ function clearFilters() {
 
     sortAndRender(allProperties);
 }
-
 
 // ========================================
 // MOBILE NAVIGATION
@@ -448,19 +589,21 @@ function setupMobileNavigation() {
     const button = getElement("properties-mobile-toggle");
     const navigation = document.querySelector(".properties-links");
 
-    if (!button || !navigation) return;
+    if (!button || !navigation) {
+        return;
+    }
 
     button.addEventListener("click", () => {
         navigation.classList.toggle("mobile-open");
     });
 }
 
-
 // ========================================
-// INITIALIZE
+// INITIALIZE MARKETPLACE
 // ========================================
 
 document.addEventListener("DOMContentLoaded", () => {
+
     getElement("property-filter-form")
         ?.addEventListener("submit", filterProperties);
 

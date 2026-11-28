@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIVIO | Super Admin Appointment</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #171717;
+            color: #222;
+        }
+        main {
+            width: 100%;
+            max-width: 480px;
+            padding: 32px;
+            border-radius: 14px;
+            background: white;
+        }
+        h2 { margin-top: 0; }
+        .brand {
+            color: #F28C28;
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        .detail {
+            padding: 14px;
+            margin: 18px 0;
+            background: #f5f5f5;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 8px;
+            background: #F28C28;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .5; cursor: not-allowed; }
+        #message {
+            margin-top: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="brand">LIVIO</div>
+    <p>SECURE ADMINISTRATION</p>
+    <h2>Appoint Super Admin</h2>
+
+    <p id="session">Checking your administrator session...</p>
+
+    <div class="detail">
+        <strong>Target account</strong>
+        <p>calleryglen4@gmail.com</p>
+        <small>Existing account — ID preserved</small>
+    </div>
+
+    <button id="appoint-button" disabled>
+        Appoint as Super Admin
+    </button>
+
+    <p id="message" role="status"></p>
+</main>
+
+<script type="module">
+    import { supabase } from "../js/supabase.js";
+
+    const TARGET_USER_ID =
+        "722930e8-7009-4958-8989-517b5635888f";
+
+    const sessionText = document.getElementById("session");
+    const button = document.getElementById("appoint-button");
+    const message = document.getElementById("message");
+
+    let authorized = false;
+
+    function showMessage(text, success = false) {
+        message.textContent = text;
+        message.style.color = success ? "#15803d" : "#c0392b";
+    }
+
+    async function initialize() {
+        try {
+            const { data, error } = await supabase.auth.getUser();
+
+            if (error || !data.user) {
+                sessionText.textContent =
+                    "You are not signed in. Sign in using the existing Super Admin login first.";
+                return;
+            }
+
+            const user = data.user;
+
+            const { data: admin, error: adminError } = await supabase
+                .from("admin_users")
+                .select("role, status")
+                .eq("user_id", user.id)
+                .maybeSingle();
+
+            if (adminError) {
+                throw adminError;
+            }
+
+            if (
+                !admin ||
+                admin.role !== "super_admin" ||
+                admin.status !== "active"
+            ) {
+                sessionText.textContent =
+                    "Access denied. An active Super Admin session is required.";
+                return;
+            }
+
+            authorized = true;
+
+            sessionText.textContent =
+                "Authenticated Super Admin: " + user.email;
+
+            button.disabled = false;
+
+        } catch (error) {
+            sessionText.textContent =
+                "Unable to verify your administrator session.";
+            showMessage(error.message);
+        }
+    }
+
+    button.addEventListener("click", async () => {
+        if (!authorized || button.disabled) return;
+
+        const confirmed = window.confirm(
+            "Appoint calleryglen4@gmail.com as a second Super Admin? " +
+            "This grants equal Super Admin privileges."
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+        button.textContent = "Processing appointment...";
+        showMessage("");
+
+        try {
+            const { data, error } = await supabase.rpc(
+                "appoint_super_admin",
+                {
+                    p_target_user_id: TARGET_USER_ID
+                }
+            );
+
+            if (error) throw error;
+
+            showMessage(
+                data || "Appointment completed. Verify the database record.",
+                true
+            );
+
+            button.textContent = "Appointment completed";
+
+        } catch (error) {
+            console.error("Appointment failed:", error);
+            showMessage(error.message || "Appointment failed.");
+
+            button.disabled = false;
+            button.textContent = "Appoint as Super Admin";
+        }
+    });
+
+    initialize();
+</script>
+</body>
+</html>

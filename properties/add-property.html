@@ -8,10 +8,12 @@
 
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="icon" type="image/png" href="/favicon.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
 
     <style>
         :root {
@@ -24,9 +26,9 @@
             --white: #ffffff;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
+
+        [hidden] { display: none !important; }
 
         body {
             margin: 0;
@@ -35,9 +37,7 @@
             font-family: "DM Sans", sans-serif;
         }
 
-        button, input, select, textarea {
-            font: inherit;
-        }
+        button, input, select, textarea { font: inherit; }
 
         .page-wrapper {
             max-width: 1100px;
@@ -61,9 +61,7 @@
             text-decoration: none;
         }
 
-        .brand span {
-            color: var(--black);
-        }
+        .brand span { color: var(--black); }
 
         .back-link {
             color: var(--grey);
@@ -71,13 +69,9 @@
             font-size: 14px;
         }
 
-        .back-link:hover {
-            color: var(--orange);
-        }
+        .back-link:hover { color: var(--orange); }
 
-        .page-heading {
-            margin-bottom: 28px;
-        }
+        .page-heading { margin-bottom: 28px; }
 
         .page-heading h1 {
             font-family: "Bricolage Grotesque", sans-serif;
@@ -98,8 +92,7 @@
             align-items: start;
         }
 
-        .step-sidebar,
-        .form-card {
+        .step-sidebar, .form-card {
             background: var(--white);
             border: 1px solid var(--border);
             border-radius: 15px;
@@ -151,25 +144,15 @@
             border-color: var(--orange);
         }
 
-        .step-item.completed {
-            color: #333;
-        }
+        .step-item.completed { color: #333; }
 
-        .form-card {
-            padding: 30px;
-        }
+        .form-card { padding: 30px; }
 
-        .step-content {
-            display: none;
-        }
+        .step-content { display: none; }
 
-        .step-content.active {
-            display: block;
-        }
+        .step-content.active { display: block; }
 
-        .section-heading {
-            margin-bottom: 25px;
-        }
+        .section-heading { margin-bottom: 25px; }
 
         .section-heading h2 {
             font-family: "Bricolage Grotesque", sans-serif;
@@ -190,13 +173,9 @@
             gap: 19px;
         }
 
-        .form-group {
-            min-width: 0;
-        }
+        .form-group { min-width: 0; }
 
-        .form-group.full {
-            grid-column: 1 / -1;
-        }
+        .form-group.full { grid-column: 1 / -1; }
 
         .form-group label {
             display: block;
@@ -205,9 +184,7 @@
             margin-bottom: 8px;
         }
 
-        .required {
-            color: #dc2626;
-        }
+        .required { color: #dc2626; }
 
         .form-group input,
         .form-group select,
@@ -267,9 +244,7 @@
             cursor: pointer;
         }
 
-        .choice input {
-            accent-color: var(--orange);
-        }
+        .choice input { accent-color: var(--orange); }
 
         .unit-card {
             border: 1px solid var(--border);
@@ -327,6 +302,7 @@
         .upload-box p {
             font-size: 12px;
             color: var(--grey);
+            line-height: 1.6;
         }
 
         .review-box {
@@ -351,13 +327,9 @@
             font-size: 13px;
         }
 
-        .review-row:last-child {
-            border-bottom: none;
-        }
+        .review-row:last-child { border-bottom: none; }
 
-        .review-row span:first-child {
-            color: var(--grey);
-        }
+        .review-row span:first-child { color: var(--grey); }
 
         .review-row span:last-child {
             text-align: right;
@@ -402,9 +374,7 @@
             color: white;
         }
 
-        .btn-primary:hover {
-            background: var(--orange-dark);
-        }
+        .btn-primary:hover { background: var(--orange-dark); }
 
         .btn:disabled {
             opacity: .5;
@@ -423,17 +393,11 @@
         }
 
         @media(max-width: 850px) {
-            .form-layout {
-                grid-template-columns: 1fr;
-            }
+            .form-layout { grid-template-columns: 1fr; }
 
-            .step-sidebar {
-                position: static;
-            }
+            .step-sidebar { position: static; }
 
-            .step-sidebar h3 {
-                margin-bottom: 12px;
-            }
+            .step-sidebar h3 { margin-bottom: 12px; }
 
             .step-list {
                 display: grid;
@@ -451,33 +415,21 @@
         }
 
         @media(max-width: 550px) {
-            .page-wrapper {
-                padding: 20px 13px 40px;
-            }
+            .page-wrapper { padding: 20px 13px 40px; }
 
-            .page-heading h1 {
-                font-size: 26px;
-            }
+            .page-heading h1 { font-size: 26px; }
 
-            .form-card {
-                padding: 20px 15px;
-            }
+            .form-card { padding: 20px 15px; }
 
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
+            .form-grid { grid-template-columns: 1fr; }
 
-            .form-group.full {
-                grid-column: auto;
-            }
+            .form-group.full { grid-column: auto; }
 
             .choice-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
-            .form-actions .btn {
-                padding: 12px 15px;
-            }
+            .form-actions .btn { padding: 12px 15px; }
         }
     </style>
 </head>
@@ -508,22 +460,18 @@
                     <span class="step-number">1</span>
                     <span>Property Details</span>
                 </div>
-
                 <div class="step-item" data-step="2">
                     <span class="step-number">2</span>
                     <span>Ownership</span>
                 </div>
-
                 <div class="step-item" data-step="3">
                     <span class="step-number">3</span>
                     <span>Features</span>
                 </div>
-
                 <div class="step-item" data-step="4">
                     <span class="step-number">4</span>
                     <span>Rental Units</span>
                 </div>
-
                 <div class="step-item" data-step="5">
                     <span class="step-number">5</span>
                     <span>Media & Review</span>
@@ -555,12 +503,26 @@
                             <label for="property-type">Property Type <span class="required">*</span></label>
                             <select id="property-type" name="property_type" required>
                                 <option value="">Select property type</option>
-                                <option value="Apartment">Apartment</option>
-                                <option value="Standalone House">Standalone House</option>
-                                <option value="Townhouse">Townhouse</option>
-                                <option value="Maisonette">Maisonette</option>
-                                <option value="Bedsitter Building">Bedsitter Building</option>
-                                <option value="Commercial">Commercial Property</option>
+                                <optgroup label="Residential Buildings">
+                                    <option value="Apartment">Apartment</option>
+                                    <option value="Standalone House">Standalone House</option>
+                                    <option value="Townhouse">Townhouse</option>
+                                    <option value="Maisonette">Maisonette</option>
+                                    <option value="Bungalow">Bungalow</option>
+                                    <option value="Villa">Villa</option>
+                                    <option value="Bedsitter Building">Bedsitter Building</option>
+                                    <option value="Hostel">Hostel</option>
+                                    <option value="Student Accommodation">Student Accommodation</option>
+                                    <option value="Serviced Apartment">Serviced Apartment</option>
+                                    <option value="Guest House">Guest House</option>
+                                </optgroup>
+                                <optgroup label="Commercial Buildings">
+                                    <option value="Office Building">Office Building</option>
+                                    <option value="Retail Building">Retail Building</option>
+                                    <option value="Warehouse">Warehouse</option>
+                                    <option value="Shop">Shop</option>
+                                    <option value="Commercial">Commercial Property</option>
+                                </optgroup>
                                 <option value="Other">Other</option>
                             </select>
                         </div>
@@ -572,6 +534,12 @@
                                 <option value="Residential">Residential</option>
                                 <option value="Commercial">Commercial</option>
                                 <option value="Mixed Use">Mixed Use</option>
+                                <option value="Student Accommodation">Student Accommodation</option>
+                                <option value="Hospitality">Hospitality</option>
+                                <option value="Industrial">Industrial</option>
+                                <option value="Retail">Retail</option>
+                                <option value="Office Space">Office Space</option>
+                                <option value="Other">Other</option>
                             </select>
                         </div>
 
@@ -579,21 +547,53 @@
                             <label for="county">County <span class="required">*</span></label>
                             <select id="county" name="county" required>
                                 <option value="">Select county</option>
-                                <option>Nairobi</option>
-                                <option>Mombasa</option>
-                                <option>Kiambu</option>
-                                <option>Machakos</option>
-                                <option>Kajiado</option>
-                                <option>Murang'a</option>
-                                <option>Nyeri</option>
-                                <option>Uasin Gishu</option>
-                                <option>Nakuru</option>
-                                <option>Meru</option>
-                                <option>Makueni</option>
-                                <option>Kitui</option>
-                                <option>Kisumu</option>
-                                <option>Kakamega</option>
-                                <option>Other</option>
+                                <option value="Mombasa">Mombasa</option>
+                                <option value="Kwale">Kwale</option>
+                                <option value="Kilifi">Kilifi</option>
+                                <option value="Tana River">Tana River</option>
+                                <option value="Lamu">Lamu</option>
+                                <option value="Taita Taveta">Taita Taveta</option>
+                                <option value="Garissa">Garissa</option>
+                                <option value="Wajir">Wajir</option>
+                                <option value="Mandera">Mandera</option>
+                                <option value="Marsabit">Marsabit</option>
+                                <option value="Isiolo">Isiolo</option>
+                                <option value="Meru">Meru</option>
+                                <option value="Tharaka Nithi">Tharaka Nithi</option>
+                                <option value="Embu">Embu</option>
+                                <option value="Kitui">Kitui</option>
+                                <option value="Machakos">Machakos</option>
+                                <option value="Makueni">Makueni</option>
+                                <option value="Nyandarua">Nyandarua</option>
+                                <option value="Nyeri">Nyeri</option>
+                                <option value="Kirinyaga">Kirinyaga</option>
+                                <option value="Murang'a">Murang'a</option>
+                                <option value="Kiambu">Kiambu</option>
+                                <option value="Turkana">Turkana</option>
+                                <option value="West Pokot">West Pokot</option>
+                                <option value="Samburu">Samburu</option>
+                                <option value="Trans Nzoia">Trans Nzoia</option>
+                                <option value="Uasin Gishu">Uasin Gishu</option>
+                                <option value="Elgeyo Marakwet">Elgeyo Marakwet</option>
+                                <option value="Nandi">Nandi</option>
+                                <option value="Baringo">Baringo</option>
+                                <option value="Laikipia">Laikipia</option>
+                                <option value="Nakuru">Nakuru</option>
+                                <option value="Narok">Narok</option>
+                                <option value="Kajiado">Kajiado</option>
+                                <option value="Kericho">Kericho</option>
+                                <option value="Bomet">Bomet</option>
+                                <option value="Kakamega">Kakamega</option>
+                                <option value="Vihiga">Vihiga</option>
+                                <option value="Bungoma">Bungoma</option>
+                                <option value="Busia">Busia</option>
+                                <option value="Siaya">Siaya</option>
+                                <option value="Kisumu">Kisumu</option>
+                                <option value="Homa Bay">Homa Bay</option>
+                                <option value="Migori">Migori</option>
+                                <option value="Kisii">Kisii</option>
+                                <option value="Nyamira">Nyamira</option>
+                                <option value="Nairobi">Nairobi</option>
                             </select>
                         </div>
 
@@ -645,40 +645,45 @@
                 <section class="step-content" data-content="2">
 
                     <div class="section-heading">
-                        <h2>Ownership & Management</h2>
-                        <p>Tell us who owns or is authorised to manage this property. These details are used for private verification.</p>
+                        <h2>Ownership & Authorisation</h2>
+                        <p>Provide the registered owner's details and supporting documents. Only registered property owners and properly authorised representatives can submit properties.</p>
                     </div>
 
                     <div class="form-grid">
 
-                        <div class="form-group">
-                            <label for="owner-name">Owner / Representative Full Name <span class="required">*</span></label>
-                            <input type="text" id="owner-name" name="owner_name" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="relationship">Relationship to Property <span class="required">*</span></label>
+                        <div class="form-group full">
+                            <label for="relationship">Submission Relationship <span class="required">*</span></label>
                             <select id="relationship" name="relationship" required>
                                 <option value="">Select relationship</option>
-                                <option value="Owner">Property Owner</option>
-                                <option value="Authorised Agent">Authorised Agent</option>
-                                <option value="Property Manager">Property Manager</option>
-                                <option value="Management Company">Management Company</option>
+                                <option value="registered_owner">Registered Property Owner</option>
+                                <option value="authorised_representative">Authorised Representative</option>
                             </select>
+                            <span class="hint">
+                                Representatives must provide a signed authorisation letter from the registered property owner.
+                            </span>
+                        </div>
+
+                        <div class="form-group full">
+                            <div class="subsection">A. Registered Property Owner</div>
                         </div>
 
                         <div class="form-group">
-                            <label for="owner-phone">Phone Number <span class="required">*</span></label>
+                            <label for="owner-name">Owner's Full Name <span class="required">*</span></label>
+                            <input type="text" id="owner-name" name="owner_full_name" required placeholder="Name as shown on identification document">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="owner-phone">Owner's Phone Number <span class="required">*</span></label>
                             <input type="tel" id="owner-phone" name="owner_phone" required placeholder="+254 7XX XXX XXX">
                         </div>
 
                         <div class="form-group">
-                            <label for="owner-email">Email Address <span class="required">*</span></label>
-                            <input type="email" id="owner-email" name="owner_email" required placeholder="name@example.com">
+                            <label for="owner-email">Owner's Email Address <span class="required">*</span></label>
+                            <input type="email" id="owner-email" name="owner_email" required placeholder="owner@example.com">
                         </div>
 
                         <div class="form-group">
-                            <label for="id-type">Identification Type <span class="required">*</span></label>
+                            <label for="id-type">Owner's Identification Type <span class="required">*</span></label>
                             <select id="id-type" name="identification_type" required>
                                 <option value="">Select identification</option>
                                 <option value="National ID">National ID</option>
@@ -687,28 +692,123 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="id-number">Identification Number <span class="required">*</span></label>
-                            <input type="text" id="id-number" name="identification_number" required>
+                            <label for="owner-id-number">Owner's Identification Number <span class="required">*</span></label>
+                            <input
+                                type="text"
+                                id="owner-id-number"
+                                autocomplete="off"
+                                maxlength="30"
+                                placeholder="Enter National ID or Passport number"
+                                data-sensitive-id-number
+                                required
+                            >
+                            <span class="hint">
+                                Enter the number exactly as shown on the document.
+                                This field is not included in ordinary form submissions.
+                            </span>
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="owner-identity-document">Owner's Identity Document <span class="required">*</span></label>
+                            <div class="upload-box">
+                                <input type="file" id="owner-identity-document" name="owner_identity_document" accept=".pdf,.jpg,.jpeg,.png" required>
+                                <p>Upload a clear copy of the registered owner's National ID or Passport. PDF, JPG or PNG. Maximum 5MB.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="ownership-document">Proof of Property Ownership <span class="required">*</span></label>
+                            <div class="upload-box">
+                                <input type="file" id="ownership-document" name="ownership_document" accept=".pdf,.jpg,.jpeg,.png" required>
+                                <p>Upload supporting property ownership evidence, such as a title document or other acceptable ownership evidence. PDF, JPG or PNG. Maximum 5MB.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group full" id="representative-fields" hidden>
+
+                            <div class="subsection">B. Authorised Representative</div>
+
+                            <p class="hint">
+                                Complete this section only when submitting on behalf of the registered property owner.
+                            </p>
+
+                            <div class="form-grid">
+
+                                <div class="form-group">
+                                    <label for="representative-name">Representative's Full Name <span class="required">*</span></label>
+                                    <input type="text" id="representative-name" name="representative_full_name" disabled>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="representative-phone">Representative's Phone <span class="required">*</span></label>
+                                    <input type="tel" id="representative-phone" name="representative_phone" placeholder="+254 7XX XXX XXX" disabled>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="representative-email">Representative's Email <span class="required">*</span></label>
+                                    <input type="email" id="representative-email" name="representative_email" disabled>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="representative-id-type">Representative's Identification Type <span class="required">*</span></label>
+                                    <select id="representative-id-type" name="representative_identification_type" disabled>
+                                        <option value="">Select identification</option>
+                                        <option value="National ID">National ID</option>
+                                        <option value="Passport">Passport</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="representative-id-number">Representative's Identification Number <span class="required">*</span></label>
+                                    <input
+                                        type="text"
+                                        id="representative-id-number"
+                                        autocomplete="off"
+                                        maxlength="30"
+                                        placeholder="Enter National ID or Passport number"
+                                        data-sensitive-id-number
+                                        disabled
+                                    >
+                                    <span class="hint">
+                                        Enter the representative's identification number.
+                                        This field is not included in ordinary form submissions.
+                                    </span>
+                                </div>
+
+                                <div class="form-group full">
+                                    <label for="representative-identity-document">Representative's Identity Document <span class="required">*</span></label>
+                                    <div class="upload-box">
+                                        <input type="file" id="representative-identity-document" name="representative_identity_document" accept=".pdf,.jpg,.jpeg,.png" disabled>
+                                        <p>Upload the representative's National ID or Passport. PDF, JPG or PNG. Maximum 5MB.</p>
+                                    </div>
+                                </div>
+
+                                <div class="form-group full">
+                                    <label for="authorization-document">Owner's Authorisation Letter <span class="required">*</span></label>
+                                    <div class="upload-box">
+                                        <input type="file" id="authorization-document" name="authorization_document" accept=".pdf,.jpg,.jpeg,.png" disabled>
+                                        <p>Upload a signed letter from the registered property owner authorising this representative to submit and manage the property listing. PDF, JPG or PNG. Maximum 5MB.</p>
+                                    </div>
+                                </div>
+
+                            </div>
                         </div>
 
                         <div class="form-group full">
                             <label for="management-company">Management Company (if applicable)</label>
                             <input type="text" id="management-company" name="management_company" placeholder="Company name">
-                        </div>
-
-                        <div class="form-group full">
-                            <label for="ownership-document">Proof of Ownership / Authorisation <span class="required">*</span></label>
-                            <div class="upload-box">
-                                <input type="file" id="ownership-document" name="ownership_document" accept=".pdf,.jpg,.jpeg,.png" required>
-                                <p>Upload ownership evidence, title document or authorisation letter. PDF, JPG or PNG.</p>
-                            </div>
+                            <span class="hint">
+                                Enter the company name if the owner or authorised representative is acting through a property management company.
+                            </span>
                         </div>
 
                     </div>
 
                     <div class="notice">
-                        Your identification and ownership documents are confidential verification records. They must only be accessible to authorised LIVIO verification staff.
+                        <strong>Privacy and verification:</strong>
+                        Ownership and identity documents are stored in a private LIVIO document repository. Access is restricted to the submitting landlord and authorised verification administrators. Identification numbers entered here are not saved in ordinary database fields.
                     </div>
+
                 </section>
 
                 <!-- STEP 3: FEATURES -->
@@ -732,6 +832,9 @@
                         <label class="choice"><input type="checkbox" name="features" value="Gym"> Gym</label>
                         <label class="choice"><input type="checkbox" name="features" value="Swimming Pool"> Swimming Pool</label>
                         <label class="choice"><input type="checkbox" name="features" value="Playground"> Playground</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Rooftop"> Rooftop</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Laundry Area"> Laundry Area</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Community Hall"> Community Hall</label>
                     </div>
 
                     <div class="subsection">Utilities and services</div>
@@ -745,16 +848,21 @@
                         <label class="choice"><input type="checkbox" name="features" value="Internet"> Internet</label>
                         <label class="choice"><input type="checkbox" name="features" value="Garbage Collection"> Garbage Collection</label>
                         <label class="choice"><input type="checkbox" name="features" value="Caretaker"> Caretaker</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Solar Power"> Solar Power</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Intercom"> Intercom</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Fire Safety"> Fire Safety</label>
+                        <label class="choice"><input type="checkbox" name="features" value="Sewer Connection"> Sewer Connection</label>
                     </div>
 
                     <div class="subsection">Additional information</div>
 
                     <div class="form-grid">
+
                         <div class="form-group">
                             <label for="furnishing">General Furnishing</label>
                             <select id="furnishing" name="furnishing">
-                                <option value="">Select option</option>
-                                <option value="Furnished">Furnished</option>
+                                <option value="">Select furnishing</option>
+                                <option value="Furnished">Fully Furnished</option>
                                 <option value="Unfurnished">Unfurnished</option>
                                 <option value="Partially Furnished">Partially Furnished</option>
                                 <option value="Varies by Unit">Varies by Unit</option>
@@ -764,143 +872,196 @@
                         <div class="form-group">
                             <label for="pet-policy">Pet Policy</label>
                             <select id="pet-policy" name="pet_policy">
-                                <option value="">Select policy</option>
+                                <option value="">Select pet policy</option>
                                 <option value="Allowed">Pets Allowed</option>
                                 <option value="Not Allowed">Pets Not Allowed</option>
                                 <option value="By Arrangement">By Arrangement</option>
+                                <option value="Cats Only">Cats Only</option>
+                                <option value="Dogs Only">Dogs Only</option>
+                                <option value="Small Pets Only">Small Pets Only</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="security-type">Security Arrangement</label>
+                            <select id="security-type" name="security_type">
+                                <option value="">Select arrangement</option>
+                                <option value="24 Hour Security">24-Hour Security</option>
+                                <option value="Day Security">Day Security</option>
+                                <option value="Night Security">Night Security</option>
+                                <option value="CCTV Surveillance">CCTV Surveillance</option>
+                                <option value="Gated Community">Gated Community</option>
+                                <option value="Controlled Access">Controlled Access</option>
+                                <option value="No Dedicated Security">No Dedicated Security</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="water-supply">Water Supply</label>
+                            <select id="water-supply" name="water_supply">
+                                <option value="">Select water arrangement</option>
+                                <option value="County Water">County Water</option>
+                                <option value="Borehole">Borehole</option>
+                                <option value="Water Storage">Water Storage</option>
+                                <option value="Borehole and County Water">Borehole and County Water</option>
+                                <option value="Other">Other</option>
                             </select>
                         </div>
 
                         <div class="form-group full">
                             <label for="extra-features">Other Features</label>
-                            <textarea id="extra-features" name="other_features" placeholder="Mention any additional amenities..."></textarea>
+                            <textarea id="extra-features" name="other_features" placeholder="Mention any additional amenities or facilities..."></textarea>
                         </div>
+
                     </div>
                 </section>
-                
-<!-- STEP 4: RENTAL UNITS -->
 
-<section class="step-content" data-content="4">
+                <!-- STEP 4: RENTAL UNITS -->
 
-    <div class="section-heading">
-        <h2>Rental Units</h2>
-        <p>Add each rental unit separately. Upload photographs for each individual unit.</p>
-    </div>
+                <section class="step-content" data-content="4">
 
-    <div id="units-container">
-
-        <div class="unit-card" data-unit="1">
-
-            <div class="unit-header">
-                <h3>Rental Unit 1</h3>
-            </div>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Unit Number / Identifier <span class="required">*</span></label>
-                    <input type="text" name="unit_number[]" required placeholder="e.g. A101">
-                </div>
-
-                <div class="form-group">
-                    <label>Unit Type <span class="required">*</span></label>
-                    <select name="unit_type[]" required>
-                        <option value="">Select type</option>
-                        <option>Bedsitter</option>
-                        <option>Studio</option>
-                        <option>Single Room</option>
-                        <option>1 Bedroom</option>
-                        <option>2 Bedrooms</option>
-                        <option>3 Bedrooms</option>
-                        <option>4+ Bedrooms</option>
-                        <option>Maisonette</option>
-                        <option>Other</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Monthly Rent (KSh) <span class="required">*</span></label>
-                    <input type="number" name="unit_rent[]" min="1" required placeholder="e.g. 12000">
-                </div>
-
-                <div class="form-group">
-                    <label>Security Deposit (KSh)</label>
-                    <input type="number" name="unit_deposit[]" min="0" placeholder="e.g. 12000">
-                </div>
-
-                <div class="form-group">
-                    <label>Bedrooms</label>
-                    <input type="number" name="unit_bedrooms[]" min="0" placeholder="e.g. 1">
-                </div>
-
-
-                <div class="form-group">
-                    <label>Bathrooms</label>
-                    <input type="number" name="unit_bathrooms[]" min="0" placeholder="e.g. 1">
-                </div>
-
-                <div class="form-group">
-                    <label>Availability <span class="required">*</span></label>
-                    <select name="unit_availability[]" required>
-                        <option value="">Select availability</option>
-                        <option value="Available">Available</option>
-                        <option value="Occupied">Occupied</option>
-                        <option value="Coming Soon">Coming Soon</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Furnishing</label>
-                    <select name="unit_furnishing[]">
-                        <option value="">Select option</option>
-                        <option>Furnished</option>
-                        <option>Unfurnished</option>
-                        <option>Partially Furnished</option>
-                    </select>
-                </div>
-
-                <div class="form-group full">
-                    <label>Unit Description</label>
-                    <textarea name="unit_description[]" placeholder="Describe this rental unit..."></textarea>
-                </div>
-
-                <!-- PHOTOS BELONG TO THIS UNIT -->
-
-                <div class="form-group full">
-                    <label>Photographs of This Unit</label>
-
-                    <div class="upload-box">
-                        <input
-                            type="file"
-                            name="unit_photos[]"
-                            accept="image/jpeg,image/png,image/webp"
-                            multiple
-                        >
-
-                        <p>
-                            Upload clear photographs of this specific unit.
-                            JPEG, PNG or WEBP. Maximum 5MB per photograph.
-                        </p>
+                    <div class="section-heading">
+                        <h2>Rental Units</h2>
+                        <p>Add each rental unit separately. Upload photographs for each individual unit.</p>
                     </div>
-                </div>
 
-            </div>
-        </div>
+                    <div id="units-container">
 
-    </div>
+                        <div class="unit-card" data-unit="1">
 
-    <button type="button" class="add-unit" id="add-unit-btn">
-        + Add Another Rental Unit
-    </button>
+                            <div class="unit-header">
+                                <h3>Rental Unit 1</h3>
+                            </div>
 
-    <div class="notice">
-        Add each unit separately. Every unit can have its own rent,
-        availability, description and photographs. Only units marked
-        available should be presented as available to prospective tenants.
-    </div>
+                            <div class="form-grid">
 
-</section>
+                                <div class="form-group">
+                                    <label>Unit Number / Identifier <span class="required">*</span></label>
+                                    <input type="text" name="unit_number[]" required placeholder="e.g. A101">
+                                </div>
 
+                                <div class="form-group">
+                                    <label>Unit Type <span class="required">*</span></label>
+                                    <select name="unit_type[]" required>
+                                        <option value="">Select unit type</option>
+                                        <optgroup label="Single Occupancy">
+                                            <option value="Single Room">Single Room</option>
+                                            <option value="Bedsitter">Bedsitter</option>
+                                            <option value="Studio">Studio</option>
+                                        </optgroup>
+                                        <optgroup label="Apartments">
+                                            <option value="1 Bedroom">1 Bedroom</option>
+                                            <option value="2 Bedrooms">2 Bedrooms</option>
+                                            <option value="3 Bedrooms">3 Bedrooms</option>
+                                            <option value="4+ Bedrooms">4+ Bedrooms</option>
+                                        </optgroup>
+                                        <optgroup label="Houses">
+                                            <option value="Maisonette">Maisonette</option>
+                                            <option value="Bungalow">Bungalow</option>
+                                            <option value="Townhouse">Townhouse</option>
+                                            <option value="Villa">Villa</option>
+                                        </optgroup>
+                                        <optgroup label="Commercial">
+                                            <option value="Shop">Shop</option>
+                                            <option value="Office">Office</option>
+                                            <option value="Warehouse">Warehouse</option>
+                                        </optgroup>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Monthly Rent (KSh) <span class="required">*</span></label>
+                                    <input type="number" name="unit_rent[]" min="1" required placeholder="e.g. 12000">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Security Deposit (KSh)</label>
+                                    <input type="number" name="unit_deposit[]" min="0" placeholder="e.g. 12000">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Bedrooms</label>
+                                    <input type="number" name="unit_bedrooms[]" min="0" placeholder="e.g. 1">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Bathrooms</label>
+                                    <input type="number" name="unit_bathrooms[]" min="0" placeholder="e.g. 1">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Availability <span class="required">*</span></label>
+                                    <select name="unit_availability[]" required>
+                                        <option value="">Select availability</option>
+                                        <option value="Available">Available</option>
+                                        <option value="Occupied">Occupied</option>
+                                        <option value="Coming Soon">Coming Soon</option>
+                                        <option value="Reserved">Reserved</option>
+                                        <option value="Under Maintenance">Under Maintenance</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Furnishing</label>
+                                    <select name="unit_furnishing[]">
+                                        <option value="">Select furnishing</option>
+                                        <option value="Furnished">Furnished</option>
+                                        <option value="Unfurnished">Unfurnished</option>
+                                        <option value="Partially Furnished">Partially Furnished</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Unit Floor</label>
+                                    <select name="unit_floor[]">
+                                        <option value="">Select floor</option>
+                                        <option value="Ground Floor">Ground Floor</option>
+                                        <option value="First Floor">First Floor</option>
+                                        <option value="Second Floor">Second Floor</option>
+                                        <option value="Third Floor">Third Floor</option>
+                                        <option value="Fourth Floor">Fourth Floor</option>
+                                        <option value="Fifth Floor">Fifth Floor</option>
+                                        <option value="Sixth Floor or Higher">Sixth Floor or Higher</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Bathroom Type</label>
+                                    <select name="unit_bathroom_type[]">
+                                        <option value="">Select bathroom type</option>
+                                        <option value="Private">Private / Ensuite</option>
+                                        <option value="Shared">Shared</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group full">
+                                    <label>Unit Description</label>
+                                    <textarea name="unit_description[]" placeholder="Describe this rental unit..."></textarea>
+                                </div>
+
+                                <div class="form-group full">
+                                    <label>Photographs of This Unit</label>
+                                    <div class="upload-box">
+                                        <input type="file" name="unit_photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+                                        <p>Upload clear photographs of this specific unit. JPEG, PNG or WEBP. Maximum 5MB per photograph.</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <button type="button" class="add-unit" id="add-unit-btn">
+                        + Add Another Rental Unit
+                    </button>
+
+                    <div class="notice">
+                        Add each unit separately. Every unit can have its own rent, availability, description and photographs. Only units marked available should be presented as available to prospective tenants.
+                    </div>
+
+                </section>
 
                 <!-- STEP 5: MEDIA AND REVIEW -->
 
@@ -914,24 +1075,12 @@
                     <div class="form-grid">
 
                         <div class="form-group full">
-    <label for="property-cover-image">
-        Main Property Cover Photograph <span class="required">*</span>
-    </label>
-
-    <div class="upload-box">
-        <input
-            type="file"
-            id="property-cover-image"
-            name="property_cover_image"
-            accept="image/jpeg,image/png,image/webp"
-            required
-        >
-        <p>
-            Upload one clear photograph representing the entire property.
-            Use a JPEG, PNG or WEBP image. Maximum size: 5MB.
-        </p>
-    </div>
-</div>
+                            <label for="property-cover-image">Main Property Cover Photograph <span class="required">*</span></label>
+                            <div class="upload-box">
+                                <input type="file" id="property-cover-image" name="property_cover_image" accept="image/jpeg,image/png,image/webp" required>
+                                <p>Upload one clear photograph representing the entire property. JPEG, PNG or WEBP. Maximum size: 5MB.</p>
+                            </div>
+                        </div>
 
                         <div class="form-group full">
                             <label for="viewing-instructions">Viewing Arrangements</label>
@@ -954,7 +1103,7 @@
                         <div class="review-row"><span>Location</span><span id="review-location">Not entered</span></div>
                         <div class="review-row"><span>Total units declared</span><span id="review-total">0</span></div>
                         <div class="review-row"><span>Units entered</span><span id="review-units">1</span></div>
-                        <div class="review-row"><span>Owner / representative</span><span id="review-owner">Not entered</span></div>
+                        <div class="review-row"><span>Registered property owner</span><span id="review-owner">Not entered</span></div>
                     </div>
 
                     <label class="choice">
@@ -989,127 +1138,244 @@
 </div>
 
 <script>
-    const form = document.getElementById("add-property-form");
-    const steps = document.querySelectorAll(".step-content");
-    const stepItems = document.querySelectorAll(".step-item");
+   
+const propertyWizardForm = document.getElementById("add-property-form");
 
-    const previousBtn = document.getElementById("previous-btn");
-    const nextBtn = document.getElementById("next-btn");
-    const message = document.getElementById("form-message");
+const steps = document.querySelectorAll(".step-content");
+const stepItems = document.querySelectorAll(".step-item");
 
-    let currentStep = 1;
-    const totalSteps = 5;
-    let unitCount = 1;
+const previousBtn = document.getElementById("previous-btn");
+const nextBtn = document.getElementById("next-btn");
+const message = document.getElementById("form-message");
 
-    function showMessage(text) {
-        message.textContent = text;
-        message.style.display = "block";
-        message.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+let currentStep = 1;
+const totalSteps = 5;
+let unitCount = 1;
 
-    function hideMessage() {
-        message.style.display = "none";
-        message.textContent = "";
-    }
+// ==========================================
+// OWNERSHIP RELATIONSHIP CONTROLS
+// ==========================================
 
-    function showStep(step) {
-        currentStep = step;
+const relationshipSelect =
+    document.getElementById("relationship");
 
-        steps.forEach(section => {
-            section.classList.toggle(
-                "active",
-                Number(section.dataset.content) === step
-            );
-        });
+const representativeFields =
+    document.getElementById("representative-fields");
 
-        stepItems.forEach(item => {
-            const number = Number(item.dataset.step);
+const representativeInputs =
+    representativeFields.querySelectorAll(
+        "input, select, textarea"
+    );
 
-            item.classList.toggle("active", number === step);
-            item.classList.toggle("completed", number < step);
-        });
+function updateOwnershipFields() {
+    const isRepresentative =
+        relationshipSelect.value === "authorised_representative";
 
-        previousBtn.disabled = step === 1;
+    representativeFields.hidden = !isRepresentative;
 
-        nextBtn.textContent =
-            step === totalSteps ? "Submit Property →" : "Next Step →";
+    representativeInputs.forEach(field => {
+        field.disabled = !isRepresentative;
 
-        hideMessage();
-
-        if (step === totalSteps) {
-            updateReview();
-        }
-
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function validateCurrentStep() {
-        const currentSection = document.querySelector(
-            `.step-content[data-content="${currentStep}"]`
-        );
-
-        const fields = currentSection.querySelectorAll(
-            "input, select, textarea"
-        );
-
-        for (const field of fields) {
-            if (field.disabled || field.type === "checkbox" && !field.required) {
-                continue;
-            }
-
-            if (!field.checkValidity()) {
-                field.reportValidity();
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    previousBtn.addEventListener("click", () => {
-        if (currentStep > 1) {
-            showStep(currentStep - 1);
-        }
+        // File requirements and sensitive ID number checks
+        // are handled by submit-property.js.
+        field.required =
+            isRepresentative &&
+            field.type !== "file" &&
+            !field.hasAttribute("data-sensitive-id-number");
     });
 
-    nextBtn.addEventListener("click", () => {
-        hideMessage();
+    updateReview();
+}
 
-        if (!validateCurrentStep()) {
-            return;
-        }
-
-        if (currentStep < totalSteps) {
-            showStep(currentStep + 1);
-            return;
-        }
-
-        if (!document.getElementById("confirm-accuracy").checked) {
-            showMessage("Please confirm that the information provided is accurate.");
-            return;
-        }
-
-        window.dispatchEvent(
-    new Event("livio:submit-property")
+relationshipSelect.addEventListener(
+    "change",
+    updateOwnershipFields
 );
+
+// ==========================================
+// MESSAGES
+// ==========================================
+
+function showMessage(text) {
+    message.textContent = text;
+    message.style.display = "block";
+
+    message.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+}
+
+function hideMessage() {
+    message.style.display = "none";
+    message.textContent = "";
+}
+
+// ==========================================
+// WIZARD NAVIGATION
+// ==========================================
+
+function showStep(step) {
+    currentStep = step;
+
+    steps.forEach(section => {
+        section.classList.toggle(
+            "active",
+            Number(section.dataset.content) === step
+        );
     });
 
-    // ADD RENTAL UNITS
+    stepItems.forEach(item => {
+        const number = Number(item.dataset.step);
 
-    document.getElementById("add-unit-btn").addEventListener("click", () => {
+        item.classList.toggle("active", number === step);
+        item.classList.toggle("completed", number < step);
+    });
+
+    previousBtn.disabled = step === 1;
+
+    nextBtn.textContent =
+        step === totalSteps
+            ? "Submit Property →"
+            : "Next Step →";
+
+    hideMessage();
+
+    if (step === totalSteps) {
+        updateReview();
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+// ==========================================
+// STEP VALIDATION
+// ==========================================
+
+function validateCurrentStep() {
+    const currentSection = document.querySelector(
+        `.step-content[data-content="${currentStep}"]`
+    );
+
+    if (!currentSection) {
+        showMessage("The current form step could not be found.");
+        return false;
+    }
+
+    const fields = currentSection.querySelectorAll(
+        "input, select, textarea"
+    );
+
+    for (const field of fields) {
+        if (
+            field.disabled ||
+            (field.type === "checkbox" && !field.required)
+        ) {
+            continue;
+        }
+
+        if (!field.checkValidity()) {
+            field.reportValidity();
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// ==========================================
+// PREVIOUS BUTTON
+// ==========================================
+
+previousBtn.addEventListener("click", () => {
+    if (currentStep > 1) {
+        showStep(currentStep - 1);
+    }
+});
+
+// ==========================================
+// NEXT AND SUBMIT BUTTON
+// ==========================================
+
+nextBtn.addEventListener("click", () => {
+    hideMessage();
+
+    if (!validateCurrentStep()) {
+        return;
+    }
+
+    if (currentStep < totalSteps) {
+        showStep(currentStep + 1);
+        return;
+    }
+
+    const confirmation =
+        document.getElementById("confirm-accuracy");
+
+    if (!confirmation.checked) {
+        showMessage(
+            "Please confirm that the information provided is accurate."
+        );
+        return;
+    }
+
+    window.dispatchEvent(
+        new Event("livio:submit-property")
+    );
+});
+
+// ==========================================
+// ADD RENTAL UNITS
+// ==========================================
+
+document.getElementById("add-unit-btn").addEventListener(
+    "click",
+    () => {
+        const container =
+            document.getElementById("units-container");
+
+        const firstUnit =
+            container.querySelector(".unit-card");
+
+        if (!firstUnit) {
+            showMessage(
+                "The rental-unit form could not be found."
+            );
+            return;
+        }
+
         unitCount++;
 
-        const container = document.getElementById("units-container");
-
-        const firstUnit = container.querySelector(".unit-card");
         const newUnit = firstUnit.cloneNode(true);
 
         newUnit.dataset.unit = unitCount;
+        delete newUnit.dataset.unitId;
+        delete newUnit.dataset.originalUnitId;
 
         newUnit.querySelector(".unit-header h3").textContent =
             `Rental Unit ${unitCount}`;
 
-        const removeButton = document.createElement("button");
+        // Clear all cloned values.
+        newUnit.querySelectorAll(
+            "input, select, textarea"
+        ).forEach(field => {
+            if (
+                field.type === "checkbox" ||
+                field.type === "radio"
+            ) {
+                field.checked = false;
+            } else {
+                field.value = "";
+            }
+        });
+
+        // Add a remove button to the new unit.
+        const removeButton =
+            document.createElement("button");
+
         removeButton.type = "button";
         removeButton.className = "remove-unit";
         removeButton.textContent = "Remove unit";
@@ -1120,77 +1386,111 @@
             updateReview();
         });
 
-        newUnit.querySelector(".unit-header").appendChild(removeButton);
-
-        newUnit.querySelectorAll("input, select, textarea").forEach(field => {
-            if (field.type === "file") {
-                field.value = "";
-            } else {
-                field.value = "";
-            }
-        });
+        newUnit.querySelector(".unit-header").appendChild(
+            removeButton
+        );
 
         container.appendChild(newUnit);
+
+        renumberUnits();
         updateReview();
-    });
+    }
+);
 
-    function renumberUnits() {
-        const unitCards = document.querySelectorAll(".unit-card");
+// ==========================================
+// RENUMBER RENTAL UNITS
+// ==========================================
 
-        unitCards.forEach((card, index) => {
-            card.dataset.unit = index + 1;
-            card.querySelector(".unit-header h3").textContent =
+function renumberUnits() {
+    const unitCards =
+        document.querySelectorAll(".unit-card");
+
+    unitCards.forEach((card, index) => {
+        card.dataset.unit = index + 1;
+
+        const heading =
+            card.querySelector(".unit-header h3");
+
+        if (heading) {
+            heading.textContent =
                 `Rental Unit ${index + 1}`;
-        });
-
-        unitCount = unitCards.length;
-    }
-
-    // REVIEW SUMMARY
-
-    function updateReview() {
-        const getValue = id => {
-            const element = document.getElementById(id);
-            return element ? element.value.trim() : "";
-        };
-
-        document.getElementById("review-name").textContent =
-            getValue("property-name") || "Not entered";
-
-        document.getElementById("review-type").textContent =
-            getValue("property-type") || "Not entered";
-
-        document.getElementById("review-location").textContent =
-            [
-                getValue("estate"),
-                getValue("town"),
-                getValue("county")
-            ].filter(Boolean).join(", ") || "Not entered";
-
-        document.getElementById("review-total").textContent =
-            getValue("total-units") || "0";
-
-        document.getElementById("review-units").textContent =
-            document.querySelectorAll(".unit-card").length;
-
-        document.getElementById("review-owner").textContent =
-            getValue("owner-name") || "Not entered";
-    }
-
-    form.addEventListener("input", () => {
-        if (currentStep === 5) {
-            updateReview();
         }
     });
 
-    form.addEventListener("change", () => {
-        if (currentStep === 5) {
-            updateReview();
-        }
-    });
+    unitCount = unitCards.length;
+}
 
-    showStep(1);
+// ==========================================
+// REVIEW SUMMARY
+// ==========================================
+
+function updateReview() {
+    const getValue = id => {
+        const element = document.getElementById(id);
+
+        return element
+            ? element.value.trim()
+            : "";
+    };
+
+    document.getElementById("review-name").textContent =
+        getValue("property-name") || "Not entered";
+
+    document.getElementById("review-type").textContent =
+        getValue("property-type") || "Not entered";
+
+    document.getElementById("review-location").textContent =
+        [
+            getValue("estate"),
+            getValue("town"),
+            getValue("county")
+        ].filter(Boolean).join(", ") || "Not entered";
+
+    document.getElementById("review-total").textContent =
+        getValue("total-units") || "0";
+
+    document.getElementById("review-units").textContent =
+        document.querySelectorAll(".unit-card").length;
+
+    const ownerName =
+        getValue("owner-name") || "Not entered";
+
+    const relationship =
+        relationshipSelect.value === "authorised_representative"
+            ? "Authorised Representative"
+            : relationshipSelect.value === "registered_owner"
+                ? "Registered Property Owner"
+                : "Not selected";
+
+    document.getElementById("review-owner").textContent =
+        `${ownerName} (${relationship})`;
+}
+
+// ==========================================
+// LIVE REVIEW UPDATES
+// ==========================================
+
+propertyWizardForm.addEventListener("input", () => {
+    if (currentStep === 5) {
+        updateReview();
+    }
+});
+
+propertyWizardForm.addEventListener("change", () => {
+    if (currentStep === 5) {
+        updateReview();
+    }
+});
+
+// ==========================================
+// INITIALISE WIZARD
+// ==========================================
+
+updateOwnershipFields();
+showStep(1);
 </script>
+
 <script type="module" src="../js/submit-property.js"></script>
+
 </body>
 </html>

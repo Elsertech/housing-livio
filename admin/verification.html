@@ -3,41 +3,69 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
     <title>LIVIO | Verification Centre</title>
+
     <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/verification.css">
 </head>
+
 <body>
 
 <div class="dashboard-container">
 
+    <!-- ADMIN SIDEBAR -->
     <aside class="sidebar admin-sidebar">
+
         <div class="logo">LIVIO</div>
+
         <p class="admin-nav-label">ADMINISTRATION</p>
 
         <nav>
             <a href="../dashboards/admin.html">Overview</a>
+
             <a href="users.html">User Management</a>
+
             <a href="listings.html">Properties & Listings</a>
-            <a href="verification.html" class="active">Verification Centre</a>
+
+            <a href="verification.html" class="active">
+                Verification Centre
+            </a>
+
             <a href="reports.html">Reports & Analytics</a>
         </nav>
 
-        <div style="margin-top:auto;padding:20px;">
-            <a href="../dashboards/admin.html">← Back to dashboard</a>
+        <div class="verification-sidebar-footer">
+            <a href="../dashboards/admin.html">
+                ← Back to dashboard
+            </a>
         </div>
+
     </aside>
 
+    <!-- MAIN DASHBOARD -->
     <main class="dashboard">
 
         <header class="listing-heading">
+
             <div>
                 <h1>Verification Centre</h1>
-                <p>Independently review landlords, properties and rental units.</p>
+
+                <p>
+                    Review property submissions, ownership documents
+                    and rental units.
+                </p>
             </div>
+
             <strong>ADMIN CONTROL</strong>
+
         </header>
 
+        <!-- STATISTICS -->
         <section class="admin-stats-grid">
 
             <article class="admin-stat-card">
@@ -62,32 +90,58 @@
 
         </section>
 
+        <!-- PROPERTY SUBMISSIONS -->
         <section class="verification-section">
+
             <h2>Property Submissions</h2>
 
-            <p id="verification-message">
-                Loading property submissions...
+            <p id="verification-message" role="status">
+                Checking administrator access...
             </p>
 
             <div id="verification-list"></div>
+
         </section>
 
     </main>
 
 </div>
 
-
+<!-- ADMIN ACCESS AND VERIFICATION MODULE -->
 <script type="module">
+
     import { requireAdmin } from "../js/admin-guard.js";
 
-    const admin = await requireAdmin();
+    try {
 
-    if (admin) {
-        const { loadVerificationProperties } =
-            await import("../js/admin-verification.js");
+        const admin = await requireAdmin();
 
-        loadVerificationProperties();
+        if (admin) {
+
+            const { loadVerificationProperties } =
+                await import("../js/admin-verification.js");
+
+            await loadVerificationProperties();
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "LIVIO Verification Centre access error:",
+            error
+        );
+
+        const message =
+            document.getElementById("verification-message");
+
+        if (message) {
+            message.textContent =
+                "Unable to verify administrator access.";
+        }
+
     }
+
 </script>
 
 </body>

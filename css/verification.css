@@ -1,0 +1,215 @@
+
+:root {
+    --livio-orange: #F28C28;
+    --livio-orange-dark: #dc7414;
+    --livio-dark: #172033;
+    --livio-muted: #737d8d;
+    --livio-border: #e9edf2;
+}
+
+/* GRID */
+#verification-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+    margin-top: 18px;
+}
+
+/* COMPACT CARD */
+.verification-property-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--livio-border);
+    border-radius: 11px;
+    box-shadow: 0 3px 12px rgba(20, 30, 50, .055);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.verification-property-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(20, 30, 50, .10);
+}
+
+/* TITLE */
+.verification-property-title {
+    order: 0;
+    margin: 0;
+    padding: 12px 13px 9px;
+    color: var(--livio-dark);
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* IMAGE */
+.verification-property-cover {
+    order: 1;
+    width: 100%;
+    height: 125px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef1f5;
+    color: var(--livio-muted);
+    font-size: 11px;
+}
+
+.verification-property-cover img {
+    width: 100%;
+    height: 125px;
+    object-fit: cover;
+    display: block;
+    transition: transform .3s ease;
+}
+
+.verification-property-card:hover
+.verification-property-cover img {
+    transform: scale(1.04);
+}
+
+/* SUMMARY */
+.verification-card-summary {
+    order: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 13px;
+}
+
+.verification-field {
+    min-width: 0;
+}
+
+.verification-field strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #8992a0;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+
+.verification-field p {
+    margin: 0;
+    color: var(--livio-dark);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* STATUSES */
+.verification-card-statuses {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px 13px;
+    border-top: 1px solid var(--livio-border);
+    border-bottom: 1px solid var(--livio-border);
+    background: #fafbfc;
+}
+
+.verification-status-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.verification-status-row strong {
+    color: #727c8c;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.verification-status {
+    display: inline-flex;
+    padding: 4px 7px;
+    border-radius: 20px;
+    background: #fff2dc;
+    color: #94600e;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.verification-status.status-verified,
+.verification-status.status-approved,
+.verification-status.status-published {
+    background: #e6f6ed;
+    color: #187a43;
+}
+
+.verification-status.status-pending {
+    background: #fff3df;
+    color: #9b620c;
+}
+
+.verification-status.status-under_review {
+    background: #e9f1ff;
+    color: #285ca8;
+}
+
+.verification-status.status-rejected,
+.verification-status.status-suspended {
+    background: #fdeaea;
+    color: #bd3030;
+}
+
+/* BUTTON */
+.verification-view-house {
+    order: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    margin: 11px 13px 13px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    background: var(--livio-orange);
+    color: white !important;
+    font-size: 11px;
+    font-weight: 750;
+    text-align: center;
+    text-decoration: none !important;
+    transition: background .2s ease;
+}
+
+.verification-view-house:hover {
+    background: var(--livio-orange-dark);
+}
+
+/* MESSAGE */
+#verification-message {
+    margin: 14px 0;
+    color: var(--livio-muted);
+    font-size: 13px;
+}
+
+/* TABLET */
+@media (max-width: 950px) {
+    #verification-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+    #verification-list {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .verification-property-cover {
+        height: 160px;
+    }
+}

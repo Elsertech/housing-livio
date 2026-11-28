@@ -3,6 +3,16 @@ import { supabase } from "./supabase.js";
 
 const PHOTO_BUCKET = "property-unit-photos";
 
+let activeAdminRole = null;
+
+const REVIEW_BUTTONS = [
+    "verify-property",
+    "request-corrections",
+    "reject-verification",
+    "approve-publication",
+    "publish-property"
+];
+
 function setText(id, value) {
     const element = document.getElementById(id);
 
@@ -27,11 +37,7 @@ function setReviewMessage(message) {
 }
 
 function setButtonsDisabled(disabled) {
-    [
-        "approve-property",
-        "request-corrections",
-        "reject-property"
-    ].forEach(id => {
+    REVIEW_BUTTONS.forEach(id => {
         const button = document.getElementById(id);
 
         if (button) {
@@ -40,11 +46,71 @@ function setButtonsDisabled(disabled) {
     });
 }
 
+function showButton(id, visible) {
+    const button = document.getElementById(id);
+
+    if (button) {
+        button.style.display = visible ? "inline-block" : "none";
+    }
+}
+
 /* =========================================
-   ADMIN PROPERTY DECISIONS
+   CONTROL BUTTON VISIBILITY BY ROLE
 ========================================= */
 
-async function updatePropertyDecision(decision) {
+function configureDecisionButtons(role, property) {
+    const verificationPending =
+    ["pending", "under_review"].includes(property.verification_status) &&
+    ["submitted", "under_review"].includes(property.status);
+
+    const verificationRoles = [
+        "super_admin",
+        "verification_officer"
+    ];
+
+    const publicationRoles = [
+        "super_admin",
+        "property_admin"
+    ];
+
+    const publicationReviewStatuses = [
+        "draft",
+        "submitted",
+        "under_review",
+        "more_information_required"
+    ];
+
+    const canVerify =
+        verificationRoles.includes(role) &&
+        verificationPending;
+
+    const canRequestCorrections =
+        verificationRoles.includes(role) &&
+        verificationPending &&
+        ["submitted", "under_review"].includes(property.status);
+
+    const canApprovePublication =
+        publicationRoles.includes(role) &&
+        property.verification_status === "verified" &&
+        publicationReviewStatuses.includes(property.status);
+
+    const canPublish =
+        role === "super_admin" &&
+        property.verification_status === "verified" &&
+        property.status === "approved";
+
+    showButton("verify-property", canVerify);
+    showButton("request-corrections", canRequestCorrections);
+    showButton("reject-verification", canVerify);
+    showButton("approve-publication", canApprovePublication);
+    showButton("publish-property", canPublish);
+}
+
+/* =========================================
+   SECURE ADMINISTRATOR DECISIONS
+========================================= */
+
+async function executeReviewAction(action) {
     const propertyId = getPropertyId();
 
     if (!propertyId) {
@@ -52,40 +118,78 @@ async function updatePropertyDecision(decision) {
         return;
     }
 
-    const decisions = {
-        approve: {
-            status: "published",
-            verification_status: "verified",
-            message: "Property successfully verified and published. It is now eligible for public and tenant visibility."
+    const reasonElement =
+        document.getElementById("rejection-reason");
+
+    const reason = reasonElement
+        ? reasonElement.value.trim()
+        : "";
+
+    const actions = {
+        verify: {
+            title: "Verify this property?",
+            functionName: "review_property_verification",
+            decision: "verified",
+            reasonRequired: false,
+            success: "Property verification completed successfully."
         },
 
         corrections: {
-            status: "more_information_required",
-            verification_status: "pending",
-            message: "Corrections have been requested successfully."
+            title: "Request corrections for this property?",
+            functionName: "request_property_corrections",
+            decision: null,
+            reasonRequired: true,
+            success: "Corrections requested successfully."
         },
 
         reject: {
-            status: "rejected",
-            verification_status: "rejected",
-            message: "Property successfully rejected."
+            title: "Reject property verification?",
+            functionName: "review_property_verification",
+            decision: "rejected",
+            reasonRequired: true,
+            success: "Property verification rejected successfully."
+        },
+
+        approve: {
+            title: "Approve this property for publication?",
+            functionName: "review_property_publication",
+            decision: "approved",
+            reasonRequired: false,
+            success: "Publication approval recorded successfully."
+        },
+
+        publish: {
+            title: "Publish this property publicly?",
+            functionName: "review_property_publication",
+            decision: "published",
+            reasonRequired: false,
+            success: "Property published successfully."
         }
     };
 
-    const selectedDecision = decisions[decision];
+    const selectedAction = actions[action];
 
-    if (!selectedDecision) {
-        setReviewMessage("Invalid verification action.");
+    if (!selectedAction) {
+        setReviewMessage("Invalid administrator action.");
         return;
     }
 
-    const confirmation = {
-        approve: "Are you sure you want to verify and publish this property?",
-        corrections: "Are you sure you want to request corrections?",
-        reject: "Are you sure you want to reject this property?"
-    };
+    if (
+        selectedAction.reasonRequired &&
+        !reason
+    ) {
+        setReviewMessage(
+            "Please enter review notes before continuing."
+        );
 
-    if (!window.confirm(confirmation[decision])) {
+        if (reasonElement) {
+            reasonElement.focus();
+        }
+
+        return;
+    }
+
+    if (!window.confirm(selectedAction.title)) {
         return;
     }
 
@@ -93,39 +197,64 @@ async function updatePropertyDecision(decision) {
     setReviewMessage("Processing administrator decision...");
 
     try {
-        const { data, error } = await supabase
-            .from("properties")
-            .update({
-                status: selectedDecision.status,
-                verification_status:
-                    selectedDecision.verification_status,
-                updated_at: new Date().toISOString()
-            })
-            .eq("id", propertyId)
-            .select("id, status, verification_status")
-            .maybeSingle();
+        let result;
 
-        if (error) {
-            throw error;
-        }
+        if (action === "corrections") {
+            result = await supabase.rpc(
+                "request_property_corrections",
+                {
+                    p_property_id: propertyId,
+                    p_reason: reason
+                }
+            );
 
-        if (!data) {
-            throw new Error(
-                "No property was updated. Check administrator permissions and property ID."
+        } else if (
+            action === "verify" ||
+            action === "reject"
+        ) {
+            result = await supabase.rpc(
+                "review_property_verification",
+                {
+                    p_property_id: propertyId,
+                    p_decision: selectedAction.decision,
+                    p_reason: reason || null
+                }
+            );
+
+        } else {
+            result = await supabase.rpc(
+                "review_property_publication",
+                {
+                    p_property_id: propertyId,
+                    p_decision: selectedAction.decision,
+                    p_reason: reason || null
+                }
             );
         }
 
-        await loadAdminPropertyDetails();
+        if (result.error) {
+            throw result.error;
+        }
 
-        setReviewMessage(selectedDecision.message);
+        if (reasonElement) {
+            reasonElement.value = "";
+        }
 
-        console.log("PROPERTY DECISION SUCCESSFUL:", data);
+        await loadAdminPropertyDetails(activeAdminRole);
+
+        setReviewMessage(selectedAction.success);
+
+        console.log("PROPERTY REVIEW ACTION SUCCESSFUL:", {
+            action,
+            result: result.data
+        });
 
     } catch (error) {
-        console.error("Property verification error:", error);
+        console.error("Property review action failed:", error);
 
         setReviewMessage(
-            "Unable to complete the decision: " + error.message
+            "Unable to complete the decision: " +
+            error.message
         );
 
     } finally {
@@ -134,44 +263,46 @@ async function updatePropertyDecision(decision) {
 }
 
 /* =========================================
-   CONNECT VERIFICATION BUTTONS
+   CONNECT REVIEW BUTTONS
 ========================================= */
 
-function connectVerificationButtons() {
-    const approveButton =
-        document.getElementById("approve-property");
+function connectReviewButtons() {
+    const actions = {
+        "verify-property": "verify",
+        "request-corrections": "corrections",
+        "reject-verification": "reject",
+        "approve-publication": "approve",
+        "publish-property": "publish"
+    };
 
-    const correctionsButton =
-        document.getElementById("request-corrections");
+    Object.entries(actions).forEach(([buttonId, action]) => {
+        const button = document.getElementById(buttonId);
 
-    const rejectButton =
-        document.getElementById("reject-property");
-
-    if (approveButton) {
-        approveButton.addEventListener("click", () => {
-            updatePropertyDecision("approve");
-        });
-    }
-
-    if (correctionsButton) {
-        correctionsButton.addEventListener("click", () => {
-            updatePropertyDecision("corrections");
-        });
-    }
-
-    if (rejectButton) {
-        rejectButton.addEventListener("click", () => {
-            updatePropertyDecision("reject");
-        });
-    }
+        if (button) {
+            button.addEventListener("click", () => {
+                executeReviewAction(action);
+            });
+        }
+    });
 }
 
 /* =========================================
    LOAD ADMIN PROPERTY DETAILS
 ========================================= */
 
-export async function loadAdminPropertyDetails() {
+export async function loadAdminPropertyDetails(role) {
     const message = document.getElementById("review-message");
+
+    if (role) {
+        activeAdminRole = role;
+    }
+
+    if (!activeAdminRole) {
+        setReviewMessage(
+            "Administrator role could not be verified."
+        );
+        return;
+    }
 
     try {
         const propertyId = getPropertyId();
@@ -184,7 +315,7 @@ export async function loadAdminPropertyDetails() {
             message.textContent = "Loading property information...";
         }
 
-        // 1. Load property record
+        // 1. Load property record.
         const { data: property, error } = await supabase
             .from("properties")
             .select("*")
@@ -197,7 +328,7 @@ export async function loadAdminPropertyDetails() {
             throw new Error("Property not found.");
         }
 
-        // 2. Load landlord profile
+        // 2. Load landlord profile.
         const { data: landlord, error: landlordError } =
             await supabase
                 .from("profiles")
@@ -207,7 +338,7 @@ export async function loadAdminPropertyDetails() {
 
         if (landlordError) throw landlordError;
 
-        // 3. Load rental units
+        // 3. Load rental units.
         const { data: units, error: unitsError } =
             await supabase
                 .from("property_units")
@@ -225,7 +356,7 @@ export async function loadAdminPropertyDetails() {
 
         if (unitsError) throw unitsError;
 
-        // 4. Load rental-unit photographs
+        // 4. Load rental-unit photographs.
         const unitIds = (units || []).map(unit => unit.id);
 
         let photos = [];
@@ -242,7 +373,7 @@ export async function loadAdminPropertyDetails() {
             photos = photoRecords || [];
         }
 
-        // 5. Display property information
+        // 5. Display property information.
         setText("property-name", property.property_name);
         setText("property-type", property.property_type);
         setText("property-county", property.county);
@@ -267,13 +398,16 @@ export async function loadAdminPropertyDetails() {
         setText("property-description", property.description);
         setText("property-status", property.status);
 
-        // 6. Display landlord information
+        // 6. Display landlord information.
         setText("landlord-name", landlord.full_name);
         setText("landlord-phone", landlord.phone);
         setText("landlord-role", landlord.role);
         setText("landlord-status", landlord.account_status);
 
-        // 7. Display rental units
+        // 7. Configure administrator decision buttons.
+        configureDecisionButtons(activeAdminRole, property);
+
+        // 8. Display rental units.
         const unitsContainer =
             document.getElementById("rental-units");
 
@@ -316,7 +450,7 @@ export async function loadAdminPropertyDetails() {
             }
         }
 
-        // 8. Display rental-unit photographs
+        // 9. Display rental-unit photographs.
         const photosContainer =
             document.getElementById("property-photos");
 
@@ -377,4 +511,4 @@ export async function loadAdminPropertyDetails() {
 }
 
 // Connect the buttons once when this module loads.
-connectVerificationButtons();
+connectReviewButtons();

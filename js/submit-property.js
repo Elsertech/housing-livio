@@ -1,15 +1,38 @@
 
 import { supabase } from "./supabase.js";
 
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
 const form = document.getElementById("add-property-form");
 const message = document.getElementById("form-message");
 const submitButton = document.getElementById("next-btn");
 
 const PHOTO_BUCKET = "property-unit-photos";
+const COVER_BUCKET = "property-unit-photos";
+const OWNERSHIP_BUCKET = "property-ownership-documents";
+
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
+
+const EDITABLE_STATUSES = [
+    "draft",
+    "more_information_required"
+];
 
 let submissionState = null;
 let isSubmitting = false;
+let isEditMode = false;
+let editPropertyId = null;
+let existingCover = null;
+let existingOwnershipRecord = null;
+
+const originalUnitIds = new Set();
+
+// ==========================================
+// GENERAL HELPERS
+// ==========================================
 
 function showSubmissionMessage(text, isError = false) {
     if (!message) return;
@@ -24,19 +47,22 @@ function showSubmissionMessage(text, isError = false) {
     });
 }
 
-// ------------------------------------------
-// PERSISTENT SUBMISSION SESSION
-// ------------------------------------------
-
 function getStorageKey(userId) {
     return `livio_property_submission_${userId}`;
 }
 
-function loadSubmissionState(userId) {
-    const storageKey = getStorageKey(userId);
+function persistSubmissionState(userId) {
+    if (!submissionState) return;
 
+    localStorage.setItem(
+        getStorageKey(userId),
+        JSON.stringify(submissionState)
+    );
+}
+
+function loadSubmissionState(userId) {
     try {
-        const saved = localStorage.getItem(storageKey);
+        const saved = localStorage.getItem(getStorageKey(userId));
 
         if (saved) {
             const parsed = JSON.parse(saved);
@@ -51,7 +77,7 @@ function loadSubmissionState(userId) {
             }
         }
     } catch (error) {
-        console.warn("Could not read saved submission:", error);
+        console.warn("Could not restore property submission:", error);
     }
 
     submissionState = {
@@ -62,94 +88,1049 @@ function loadSubmissionState(userId) {
     persistSubmissionState(userId);
 }
 
-function persistSubmissionState(userId) {
-    if (!submissionState) return;
-
-    try {
-        localStorage.setItem(
-            getStorageKey(userId),
-            JSON.stringify(submissionState)
-        );
-    } catch (error) {
-        throw new Error(
-            "Could not save retry information in this browser. " +
-            "Please check your browser storage settings."
-        );
-    }
-}
-
 function clearSubmissionState(userId) {
     localStorage.removeItem(getStorageKey(userId));
     submissionState = null;
 }
 
-// ------------------------------------------
-// VALIDATE UNIT PHOTOGRAPHS
-// ------------------------------------------
+function getEditId() {
+    return new URLSearchParams(window.location.search).get("id");
+}
 
-function validateUnitPhotos(unitCards) {
-    const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-    ];
+function setFieldValue(id, value) {
+    const field = document.getElementById(id);
 
-    for (const card of unitCards) {
-        const photoInput = card.querySelector(
-            'input[name="unit_photos[]"]'
-        );
-
-        const photos = Array.from(photoInput?.files || []);
-
-        for (const photo of photos) {
-            if (!allowedTypes.includes(photo.type)) {
-                throw new Error(
-                    `Unsupported image format: ${photo.name}. Use JPEG, PNG or WEBP.`
-                );
-            }
-
-            if (photo.size > MAX_PHOTO_SIZE) {
-                throw new Error(
-                    `${photo.name} exceeds the 5MB photo limit.`
-                );
-            }
-        }
+    if (field && value !== null && value !== undefined) {
+        field.value = value;
     }
 }
 
-// ------------------------------------------
-// VALIDATE PROPERTY COVER PHOTOGRAPH
-// ------------------------------------------
+function setUnitField(card, name, value) {
+    const field = card.querySelector(`[name="${name}"]`);
 
-function validatePropertyCoverPhoto(photo) {
+    if (field && value !== null && value !== undefined) {
+        field.value = value;
+    }
+}
+
+function getFieldValue(id) {
+    return document.getElementById(id)?.value.trim() || "";
+}
+
+function getFile(id) {
+    return document.getElementById(id)?.files?.[0] || null;
+}
+
+// ==========================================
+// PHOTO VALIDATION
+// ==========================================
+
+function validatePhoto(photo) {
+    if (!photo) return;
+
     const allowedTypes = [
         "image/jpeg",
         "image/png",
         "image/webp"
     ];
 
-    if (!photo) {
-        throw new Error(
-            "Please upload a main property cover photograph."
-        );
-    }
-
     if (!allowedTypes.includes(photo.type)) {
         throw new Error(
-            "Unsupported cover photograph format. Use JPEG, PNG or WEBP."
+            `${photo.name} must be JPEG, PNG or WEBP.`
         );
     }
 
     if (photo.size > MAX_PHOTO_SIZE) {
         throw new Error(
-            "The property cover photograph exceeds the 5MB limit."
+            `${photo.name} exceeds the 5MB photo limit.`
         );
     }
 }
 
-// ------------------------------------------
-// SAVE PROPERTY
-// ------------------------------------------
+function validateUnitPhotos(cards) {
+    for (const card of cards) {
+        const input = card.querySelector(
+            'input[name="unit_photos[]"]'
+        );
+
+        for (const photo of Array.from(input?.files || [])) {
+            validatePhoto(photo);
+        }
+    }
+}
+
+// ==========================================
+// OWNERSHIP DOCUMENT VALIDATION
+// ==========================================
+
+function validateOwnershipDocument(file, label) {
+    if (!file) return;
+
+    const allowedTypes = [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        throw new Error(
+            `${label} must be a PDF, JPG or PNG file.`
+        );
+    }
+
+    if (file.size > MAX_DOCUMENT_SIZE) {
+        throw new Error(
+            `${label} exceeds the 5MB document limit.`
+        );
+    }
+}
+
+// ==========================================
+// COLLECT OWNERSHIP DETAILS
+// ==========================================
+
+function collectOwnershipData() {
+    const relationship = getFieldValue("relationship");
+
+    if (![
+        "registered_owner",
+        "authorised_representative"
+    ].includes(relationship)) {
+        throw new Error(
+            "Select Registered Property Owner or Authorised Representative."
+        );
+    }
+
+    const ownerFullName = getFieldValue("owner-name");
+    const ownerPhone = getFieldValue("owner-phone");
+    const ownerEmail = getFieldValue("owner-email");
+    const identificationType = getFieldValue("id-type");
+
+    const ownerNumberInput =
+        document.getElementById("owner-id-number") ||
+        document.getElementById("id-number");
+
+    const representativeNumberInput =
+        document.getElementById("representative-id-number");
+
+    const ownerNumber = ownerNumberInput?.value.trim() || "";
+    const representativeNumber =
+        representativeNumberInput?.value.trim() || "";
+
+    const data = {
+        relationship,
+        owner_full_name: ownerFullName,
+        owner_phone: ownerPhone,
+        owner_email: ownerEmail,
+        identification_type: identificationType,
+
+        ownerIdentityFile: getFile("owner-identity-document"),
+        ownershipProofFile: getFile("ownership-document"),
+
+        representative_full_name: null,
+        representative_phone: null,
+        representative_email: null,
+        representative_identification_type: null,
+
+        representativeIdentityFile: null,
+        authorizationFile: null
+    };
+
+    try {
+        if (
+            !ownerFullName ||
+            !ownerPhone ||
+            !ownerEmail ||
+            !identificationType
+        ) {
+            throw new Error(
+                "Complete the registered owner's name, phone, email and identification type."
+            );
+        }
+
+        if (!["National ID", "Passport"].includes(identificationType)) {
+            throw new Error(
+                "Select National ID or Passport for the registered owner."
+            );
+        }
+
+        if (!existingOwnershipRecord && !ownerNumber) {
+            throw new Error(
+                "Enter the registered owner's identification number."
+            );
+        }
+
+        if (relationship === "authorised_representative") {
+            const representativeFullName =
+                getFieldValue("representative-name");
+
+            const representativePhone =
+                getFieldValue("representative-phone");
+
+            const representativeEmail =
+                getFieldValue("representative-email");
+
+            const representativeIdentificationType =
+                getFieldValue("representative-id-type");
+
+            if (
+                !representativeFullName ||
+                !representativePhone ||
+                !representativeEmail ||
+                !representativeIdentificationType
+            ) {
+                throw new Error(
+                    "Complete all authorised representative details."
+                );
+            }
+
+            if (![
+                "National ID",
+                "Passport"
+            ].includes(representativeIdentificationType)) {
+                throw new Error(
+                    "Select National ID or Passport for the representative."
+                );
+            }
+
+            if (
+                !existingOwnershipRecord &&
+                !representativeNumber
+            ) {
+                throw new Error(
+                    "Enter the representative's identification number."
+                );
+            }
+
+            data.representative_full_name = representativeFullName;
+            data.representative_phone = representativePhone;
+            data.representative_email = representativeEmail;
+
+            data.representative_identification_type =
+                representativeIdentificationType;
+
+            data.representativeIdentityFile =
+                getFile("representative-identity-document");
+
+            data.authorizationFile =
+                getFile("authorization-document");
+        }
+
+        validateOwnershipDocument(
+            data.ownerIdentityFile,
+            "Owner identity document"
+        );
+
+        validateOwnershipDocument(
+            data.ownershipProofFile,
+            "Proof of ownership"
+        );
+
+        if (relationship === "authorised_representative") {
+            validateOwnershipDocument(
+                data.representativeIdentityFile,
+                "Representative identity document"
+            );
+
+            validateOwnershipDocument(
+                data.authorizationFile,
+                "Owner authorisation letter"
+            );
+        }
+
+        return data;
+
+    } finally {
+        // Identification numbers are never sent to Supabase,
+        // localStorage, or the ownership record.
+        if (ownerNumberInput) {
+            ownerNumberInput.value = "";
+        }
+
+        if (representativeNumberInput) {
+            representativeNumberInput.value = "";
+        }
+    }
+}
+
+// ==========================================
+// UPLOAD OWNERSHIP DOCUMENT
+// ==========================================
+
+async function uploadOwnershipDocument(
+    userId,
+    propertyId,
+    file,
+    label
+) {
+    if (!file) return null;
+
+    validateOwnershipDocument(file, label);
+
+    const extensions = {
+        "application/pdf": "pdf",
+        "image/jpeg": "jpg",
+        "image/png": "png"
+    };
+
+    const extension = extensions[file.type];
+
+    if (!extension) {
+        throw new Error(`Unsupported file type for ${label}.`);
+    }
+
+    const fileName =
+        `${crypto.randomUUID()}.${extension}`;
+
+    const path =
+        `${userId}/${propertyId}/${fileName}`;
+
+    const { error } = await supabase.storage
+        .from(OWNERSHIP_BUCKET)
+        .upload(path, file, {
+            contentType: file.type,
+            upsert: false
+        });
+
+    if (error) {
+        throw new Error(
+            `Could not upload ${label}: ${error.message}`
+        );
+    }
+
+    return path;
+}
+
+// ==========================================
+// LOAD EXISTING OWNERSHIP RECORD
+// ==========================================
+
+async function loadExistingOwnershipRecord(propertyId) {
+    const { data, error } = await supabase
+        .from("property_ownership_records")
+        .select(`
+            id,
+            property_id,
+            submitted_by,
+            relationship,
+            owner_full_name,
+            owner_phone,
+            owner_email,
+            identification_type,
+            ownership_document_path,
+            owner_identity_document_path,
+            authorization_document_path,
+            representative_full_name,
+            representative_phone,
+            representative_email,
+            representative_identification_type,
+            representative_identity_document_path,
+            verification_status
+        `)
+        .eq("property_id", propertyId)
+        .maybeSingle();
+
+    if (error) {
+        throw new Error(
+            "Could not load ownership information: " + error.message
+        );
+    }
+
+    existingOwnershipRecord = data || null;
+
+    if (!data) return;
+
+    setFieldValue("owner-name", data.owner_full_name);
+    setFieldValue("owner-phone", data.owner_phone);
+    setFieldValue("owner-email", data.owner_email);
+    setFieldValue("id-type", data.identification_type);
+    setFieldValue("relationship", data.relationship);
+
+    setFieldValue(
+        "representative-name",
+        data.representative_full_name
+    );
+
+    setFieldValue(
+        "representative-phone",
+        data.representative_phone
+    );
+
+    setFieldValue(
+        "representative-email",
+        data.representative_email
+    );
+
+    setFieldValue(
+        "representative-id-type",
+        data.representative_identification_type
+    );
+
+    const ownerNumberInput =
+        document.getElementById("owner-id-number") ||
+        document.getElementById("id-number");
+
+    const representativeNumberInput =
+        document.getElementById("representative-id-number");
+
+    if (ownerNumberInput) {
+        ownerNumberInput.required = false;
+        ownerNumberInput.value = "";
+    }
+
+    if (representativeNumberInput) {
+        representativeNumberInput.required = false;
+        representativeNumberInput.value = "";
+    }
+
+    // Existing documents do not need to be uploaded again.
+    const documentRequirements = [
+        {
+            id: "owner-identity-document",
+            path: data.owner_identity_document_path
+        },
+        {
+            id: "ownership-document",
+            path: data.ownership_document_path
+        },
+        {
+            id: "representative-identity-document",
+            path: data.representative_identity_document_path
+        },
+        {
+            id: "authorization-document",
+            path: data.authorization_document_path
+        }
+    ];
+
+    documentRequirements.forEach(item => {
+        const input = document.getElementById(item.id);
+
+        if (input) {
+            input.required = !item.path;
+        }
+    });
+
+    const relationshipSelect =
+        document.getElementById("relationship");
+
+    if (relationshipSelect) {
+        relationshipSelect.dispatchEvent(
+            new Event("change", { bubbles: true })
+        );
+    }
+
+    await showExistingOwnershipDocuments(data);
+}
+
+// ==========================================
+// EXISTING OWNERSHIP DOCUMENT PREVIEW
+// ==========================================
+
+async function showExistingOwnershipDocuments(record) {
+    const anchor =
+        document.getElementById("ownership-document");
+
+    if (!anchor?.parentElement) return;
+
+    let preview = document.getElementById(
+        "existing-ownership-documents"
+    );
+
+    if (!preview) {
+        preview = document.createElement("div");
+        preview.id = "existing-ownership-documents";
+        preview.style.marginTop = "12px";
+        anchor.parentElement.appendChild(preview);
+    }
+
+    preview.replaceChildren();
+
+    const heading = document.createElement("p");
+    heading.textContent =
+        `Existing ownership documents (${record.verification_status})`;
+    heading.style.fontWeight = "600";
+
+    preview.appendChild(heading);
+
+    const documents = [
+        {
+            label: "Owner identity document",
+            path: record.owner_identity_document_path
+        },
+        {
+            label: "Proof of ownership",
+            path: record.ownership_document_path
+        },
+        {
+            label: "Representative identity document",
+            path: record.representative_identity_document_path
+        },
+        {
+            label: "Owner authorisation letter",
+            path: record.authorization_document_path
+        }
+    ];
+
+    for (const item of documents) {
+        if (!item.path) continue;
+
+        const { data, error } = await supabase.storage
+            .from(OWNERSHIP_BUCKET)
+            .createSignedUrl(item.path, 3600);
+
+        if (error || !data?.signedUrl) {
+            const unavailable = document.createElement("p");
+            unavailable.textContent =
+                `${item.label}: saved document (preview unavailable)`;
+            preview.appendChild(unavailable);
+            continue;
+        }
+
+        const link = document.createElement("a");
+        link.href = data.signedUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `View ${item.label}`;
+        link.style.display = "block";
+        link.style.marginTop = "6px";
+
+        preview.appendChild(link);
+    }
+}
+
+// ==========================================
+// SAVE OR UPDATE OWNERSHIP RECORD
+// ==========================================
+
+async function saveOwnershipRecord(
+    propertyId,
+    userId,
+    ownershipData
+) {
+    // Recover an existing record if a previous attempt saved it.
+    if (!existingOwnershipRecord) {
+        await loadExistingOwnershipRecord(propertyId);
+    }
+
+    const existing = existingOwnershipRecord;
+
+    const submittedValues = {
+        relationship: ownershipData.relationship,
+        owner_full_name: ownershipData.owner_full_name,
+        owner_phone: ownershipData.owner_phone,
+        owner_email: ownershipData.owner_email,
+        identification_type: ownershipData.identification_type,
+        representative_full_name:
+            ownershipData.representative_full_name,
+        representative_phone:
+            ownershipData.representative_phone,
+        representative_email:
+            ownershipData.representative_email,
+        representative_identification_type:
+            ownershipData.representative_identification_type
+    };
+
+    const textFields = Object.keys(submittedValues);
+
+    // A verified ownership record cannot be changed by a landlord.
+    if (existing?.verification_status === "verified") {
+        const changed = textFields.some(field =>
+            (existing[field] || null) !==
+            (submittedValues[field] || null)
+        );
+
+        const replacementSelected = Boolean(
+            ownershipData.ownerIdentityFile ||
+            ownershipData.ownershipProofFile ||
+            ownershipData.representativeIdentityFile ||
+            ownershipData.authorizationFile
+        );
+
+        if (changed || replacementSelected) {
+            throw new Error(
+                "This ownership record is already verified and cannot be changed through this form. Contact LIVIO administration if a correction is required."
+            );
+        }
+
+        return;
+    }
+
+    if (
+        existing &&
+        !["pending", "more_information_required"].includes(
+            existing.verification_status
+        )
+    ) {
+        throw new Error(
+            "This ownership record cannot currently be edited. Its status is: " +
+            existing.verification_status
+        );
+    }
+
+    if (existing && existing.submitted_by !== userId) {
+        throw new Error(
+            "You are not authorised to update this ownership record."
+        );
+    }
+
+    // Upload new documents or retain existing paths.
+    const ownerIdentityPath =
+        ownershipData.ownerIdentityFile
+            ? await uploadOwnershipDocument(
+                userId,
+                propertyId,
+                ownershipData.ownerIdentityFile,
+                "Owner identity document"
+            )
+            : existing?.owner_identity_document_path || null;
+
+    const ownershipProofPath =
+        ownershipData.ownershipProofFile
+            ? await uploadOwnershipDocument(
+                userId,
+                propertyId,
+                ownershipData.ownershipProofFile,
+                "Proof of ownership"
+            )
+            : existing?.ownership_document_path || null;
+
+    let representativeIdentityPath = null;
+    let authorizationPath = null;
+
+    if (
+        ownershipData.relationship ===
+        "authorised_representative"
+    ) {
+        representativeIdentityPath =
+            ownershipData.representativeIdentityFile
+                ? await uploadOwnershipDocument(
+                    userId,
+                    propertyId,
+                    ownershipData.representativeIdentityFile,
+                    "Representative identity document"
+                )
+                : existing?.representative_identity_document_path || null;
+
+        authorizationPath =
+            ownershipData.authorizationFile
+                ? await uploadOwnershipDocument(
+                    userId,
+                    propertyId,
+                    ownershipData.authorizationFile,
+                    "Owner authorisation letter"
+                )
+                : existing?.authorization_document_path || null;
+    }
+
+    if (!ownerIdentityPath || !ownershipProofPath) {
+        throw new Error(
+            "The owner's identity document and proof of ownership are required."
+        );
+    }
+
+    if (
+        ownershipData.relationship ===
+            "authorised_representative" &&
+        (!representativeIdentityPath || !authorizationPath)
+    ) {
+        throw new Error(
+            "The representative's identity document and the owner's signed authorisation letter are required."
+        );
+    }
+
+    const record = {
+        property_id: propertyId,
+        submitted_by: userId,
+
+        relationship: ownershipData.relationship,
+
+        owner_full_name: ownershipData.owner_full_name,
+        owner_phone: ownershipData.owner_phone,
+        owner_email: ownershipData.owner_email,
+        identification_type: ownershipData.identification_type,
+
+        owner_identity_document_path: ownerIdentityPath,
+        ownership_document_path: ownershipProofPath,
+
+        authorization_document_path: authorizationPath,
+
+        representative_full_name:
+            ownershipData.representative_full_name,
+
+        representative_phone:
+            ownershipData.representative_phone,
+
+        representative_email:
+            ownershipData.representative_email,
+
+        representative_identification_type:
+            ownershipData.representative_identification_type,
+
+        representative_identity_document_path:
+            representativeIdentityPath
+    };
+
+    if (existing) {
+        // Keep property_id and submitted_by unchanged.
+        // Do not include them in the UPDATE payload.
+        const {
+            property_id,
+            submitted_by,
+            ...updateRecord
+        } = record;
+
+        const { data, error } = await supabase
+            .from("property_ownership_records")
+            .update(updateRecord)
+            .eq("id", existing.id)
+            .eq("property_id", propertyId)
+            .select("id, verification_status")
+            .single();
+
+        if (error || !data) {
+            throw new Error(
+                "Could not update the existing ownership record: " +
+                (error?.message || "No confirmation received.")
+            );
+        }
+
+        existingOwnershipRecord = {
+            ...existing,
+            ...updateRecord,
+            verification_status: data.verification_status
+        };
+
+    } else {
+        const { data, error } = await supabase
+            .from("property_ownership_records")
+            .insert(record)
+            .select("id, verification_status")
+            .single();
+
+        if (error || !data) {
+            throw new Error(
+                "Could not create the ownership record: " +
+                (error?.message || "No confirmation received.")
+            );
+        }
+
+        existingOwnershipRecord = {
+            id: data.id,
+            ...record,
+            verification_status: data.verification_status
+        };
+    }
+}
+
+// ==========================================
+// PROPERTY COVER PREVIEW
+// ==========================================
+
+function showExistingCoverPreview(url) {
+    const input = document.getElementById("property-cover-image");
+
+    if (!input || !url) return;
+
+    let preview = document.getElementById(
+        "existing-property-cover-preview"
+    );
+
+    if (!preview) {
+        preview = document.createElement("div");
+        preview.id = "existing-property-cover-preview";
+        preview.style.marginTop = "12px";
+        input.parentElement.appendChild(preview);
+    }
+
+    preview.replaceChildren();
+
+    const heading = document.createElement("p");
+    heading.textContent = "Current property cover photograph";
+    heading.style.fontWeight = "600";
+
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = "Existing property cover";
+    image.style.width = "180px";
+    image.style.height = "120px";
+    image.style.objectFit = "cover";
+    image.style.borderRadius = "10px";
+
+    const note = document.createElement("p");
+    note.textContent =
+        "Your existing cover will be retained if you do not upload another.";
+    note.style.fontSize = "12px";
+    note.style.color = "#666";
+
+    preview.append(heading, image, note);
+}
+
+// ==========================================
+// LOAD EXISTING PROPERTY COVER
+// ==========================================
+
+async function loadExistingCover(propertyId) {
+    const { data, error } = await supabase
+        .from("property_images")
+        .select("id, storage_path, is_cover")
+        .eq("property_id", propertyId)
+        .eq("is_cover", true)
+        .maybeSingle();
+
+    if (error) {
+        throw new Error(
+            "Could not load the existing cover photograph: " +
+            error.message
+        );
+    }
+
+    existingCover = data || null;
+
+    const input = document.getElementById("property-cover-image");
+
+    if (!existingCover) return;
+
+    if (input) {
+        input.required = false;
+    }
+
+    const { data: signed, error: signedError } =
+        await supabase.storage
+            .from(COVER_BUCKET)
+            .createSignedUrl(existingCover.storage_path, 3600);
+
+    if (!signedError && signed?.signedUrl) {
+        showExistingCoverPreview(signed.signedUrl);
+    }
+}
+
+// ==========================================
+// RENTAL UNIT HELPERS
+// ==========================================
+
+function getUnitCards() {
+    return Array.from(
+        document.querySelectorAll(".unit-card")
+    );
+}
+
+function addExistingUnitCard(unit) {
+    const container = document.getElementById("units-container");
+    const firstCard = container?.querySelector(".unit-card");
+
+    if (!container || !firstCard) {
+        throw new Error("The rental-unit form could not be found.");
+    }
+
+    const card = firstCard.cloneNode(true);
+
+    card.querySelectorAll("input, select, textarea").forEach(field => {
+        if (field.type === "file") {
+            field.value = "";
+        } else {
+            field.value = "";
+        }
+    });
+
+    container.appendChild(card);
+
+    card.dataset.unitId = unit.id;
+    card.dataset.originalUnitId = unit.id;
+
+    setUnitField(card, "unit_number[]", unit.unit_number);
+    setUnitField(card, "unit_type[]", unit.unit_type);
+    setUnitField(card, "unit_rent[]", unit.rent_amount);
+    setUnitField(card, "unit_bedrooms[]", unit.bedrooms);
+    setUnitField(card, "unit_bathrooms[]", unit.bathrooms);
+    setUnitField(
+        card,
+        "unit_description[]",
+        unit.description || ""
+    );
+
+    const availabilityMap = {
+        available: "Available",
+        occupied: "Occupied",
+        unavailable: "Coming Soon"
+    };
+
+    setUnitField(
+        card,
+        "unit_availability[]",
+        availabilityMap[unit.availability_status] || "Available"
+    );
+
+    const removeButton = card.querySelector(".remove-unit");
+
+    if (removeButton) {
+        removeButton.disabled = true;
+        removeButton.title =
+            "Existing units cannot be removed during this editing step.";
+    }
+
+    originalUnitIds.add(unit.id);
+
+    return card;
+}
+
+// ==========================================
+// LOAD EXISTING PROPERTY
+// ==========================================
+
+async function loadExistingProperty(user) {
+    const { data: property, error } = await supabase
+        .from("properties")
+        .select(`
+            id,
+            landlord_id,
+            property_name,
+            property_type,
+            county,
+            town,
+            location_details,
+            description,
+            status,
+            verification_status
+        `)
+        .eq("id", editPropertyId)
+        .eq("landlord_id", user.id)
+        .maybeSingle();
+
+    if (error) {
+        throw new Error(
+            "Could not load the property: " + error.message
+        );
+    }
+
+    if (!property) {
+        throw new Error(
+            "Property not found or you do not have permission to edit it."
+        );
+    }
+
+    if (!EDITABLE_STATUSES.includes(property.status)) {
+        throw new Error(
+            "This property cannot currently be edited. Only draft properties and properties returned for corrections can be edited."
+        );
+    }
+
+    isEditMode = true;
+
+    submissionState = {
+        propertyId: property.id,
+        unitIds: {}
+    };
+
+    setFieldValue("property-name", property.property_name);
+    setFieldValue("property-type", property.property_type);
+    setFieldValue("county", property.county);
+    setFieldValue("town", property.town);
+    setFieldValue("description", property.description || "");
+
+    const locationDetails = property.location_details || "";
+    const locationParts = locationDetails.split(" — ");
+
+    setFieldValue("estate", locationParts[0] || "");
+
+    setFieldValue(
+        "location",
+        locationParts.slice(1).join(" — ") || ""
+    );
+
+    await loadExistingOwnershipRecord(property.id);
+
+    const { data: units, error: unitsError } = await supabase
+        .from("property_units")
+        .select(`
+            id,
+            property_id,
+            unit_number,
+            unit_type,
+            rent_amount,
+            bedrooms,
+            bathrooms,
+            description,
+            availability_status
+        `)
+        .eq("property_id", property.id)
+        .order("created_at");
+
+    if (unitsError) {
+        throw new Error(
+            "Could not load rental units: " + unitsError.message
+        );
+    }
+
+    if (!units?.length) {
+        throw new Error(
+            "This property has no saved rental units."
+        );
+    }
+
+    originalUnitIds.clear();
+
+    const container = document.getElementById("units-container");
+    const firstCard = container?.querySelector(".unit-card");
+
+    if (!container || !firstCard) {
+        throw new Error("The rental-unit form could not be found.");
+    }
+
+    container.querySelectorAll(".unit-card").forEach((card, index) => {
+        if (index > 0) card.remove();
+    });
+
+    const availabilityMap = {
+        available: "Available",
+        occupied: "Occupied",
+        unavailable: "Coming Soon"
+    };
+
+    units.forEach((unit, index) => {
+        const card = index === 0
+            ? firstCard
+            : addExistingUnitCard(unit);
+
+        card.dataset.unitId = unit.id;
+        card.dataset.originalUnitId = unit.id;
+
+        setUnitField(card, "unit_number[]", unit.unit_number);
+        setUnitField(card, "unit_type[]", unit.unit_type);
+        setUnitField(card, "unit_rent[]", unit.rent_amount);
+        setUnitField(card, "unit_bedrooms[]", unit.bedrooms);
+        setUnitField(card, "unit_bathrooms[]", unit.bathrooms);
+        setUnitField(
+            card,
+            "unit_description[]",
+            unit.description || ""
+        );
+
+        setUnitField(
+            card,
+            "unit_availability[]",
+            availabilityMap[unit.availability_status] || "Available"
+        );
+
+        originalUnitIds.add(unit.id);
+    });
+
+    await loadExistingCover(property.id);
+
+    const heading = document.querySelector("h1");
+
+    if (heading) {
+        heading.textContent = "Edit Property";
+    }
+
+    showSubmissionMessage(
+        "Existing property loaded. Review the information and continue through the steps."
+    );
+}
+
+// ==========================================
+// SAVE PROPERTY DETAILS
+// ==========================================
 
 async function saveProperty(user, propertyData) {
     const propertyId = submissionState.propertyId;
@@ -170,20 +1151,18 @@ async function saveProperty(user, propertyData) {
     }
 
     if (existingProperty) {
-        const { error: updateError } = await supabase
+        const { error } = await supabase
             .from("properties")
             .update(propertyData)
             .eq("id", propertyId)
             .eq("landlord_id", user.id);
 
-        if (updateError) {
+        if (error) {
             throw new Error(
-                "Could not update the existing property: " +
-                updateError.message
+                "Could not update property details: " + error.message
             );
         }
 
-        console.log("Reusing property:", propertyId);
         return existingProperty;
     }
 
@@ -191,6 +1170,7 @@ async function saveProperty(user, propertyData) {
         .from("properties")
         .insert({
             id: propertyId,
+            landlord_id: user.id,
             ...propertyData
         })
         .select("id")
@@ -200,7 +1180,8 @@ async function saveProperty(user, propertyData) {
         return property;
     }
 
-    const { data: recoveredProperty, error: recoveryError } =
+    // Recover if the insert succeeded but the response was interrupted.
+    const { data: recovered, error: recoveryError } =
         await supabase
             .from("properties")
             .select("id")
@@ -208,10 +1189,7 @@ async function saveProperty(user, propertyData) {
             .eq("landlord_id", user.id)
             .maybeSingle();
 
-    if (!recoveryError && recoveredProperty) {
-        console.log("Recovered existing property:", propertyId);
-        return recoveredProperty;
-    }
+    if (recovered) return recovered;
 
     throw new Error(
         "Property could not be saved: " +
@@ -219,27 +1197,24 @@ async function saveProperty(user, propertyData) {
     );
 }
 
-// ------------------------------------------
+// ==========================================
 // SAVE RENTAL UNIT
-// ------------------------------------------
+// ==========================================
 
-async function saveUnit(propertyId, unitData) {
-    const unitNumber = unitData.unit_number.trim();
-    const unitKey = unitNumber.toLowerCase();
-
-    let unitId = submissionState.unitIds[unitKey];
+async function saveUnit(propertyId, unitData, card, userId) {
+    let unitId = card.dataset.unitId;
 
     if (!unitId) {
-        unitId = crypto.randomUUID();
-        submissionState.unitIds[unitKey] = unitId;
+        const unitKey = unitData.unit_number.toLowerCase();
 
-        const { data: userResult } = await supabase.auth.getUser();
+        unitId = submissionState.unitIds[unitKey];
 
-        if (!userResult?.user) {
-            throw new Error("Your session has expired.");
+        if (!unitId) {
+            unitId = crypto.randomUUID();
+
+            submissionState.unitIds[unitKey] = unitId;
+            persistSubmissionState(userId);
         }
-
-        persistSubmissionState(userResult.user.id);
     }
 
     const { data: existingUnit, error: lookupError } =
@@ -252,29 +1227,28 @@ async function saveUnit(propertyId, unitData) {
 
     if (lookupError) {
         throw new Error(
-            "Could not check the rental unit: " +
-            lookupError.message
+            "Could not check rental unit: " + lookupError.message
         );
     }
 
     if (existingUnit) {
-        const { error: updateError } = await supabase
+        const { error } = await supabase
             .from("property_units")
             .update(unitData)
             .eq("id", unitId)
             .eq("property_id", propertyId);
 
-        if (updateError) {
+        if (error) {
             throw new Error(
-                "Could not update the rental unit: " +
-                updateError.message
+                "Could not update rental unit: " + error.message
             );
         }
 
-        return existingUnit;
+        card.dataset.unitId = unitId;
+        return { id: unitId };
     }
 
-    const { data: savedUnit, error } = await supabase
+    const { data, error } = await supabase
         .from("property_units")
         .insert({
             id: unitId,
@@ -284,31 +1258,33 @@ async function saveUnit(propertyId, unitData) {
         .select("id")
         .single();
 
-    if (!error && savedUnit) {
-        return savedUnit;
-    }
-
-    const { data: recoveredUnit, error: recoveryError } =
-        await supabase
+    if (error || !data) {
+        const { data: recovered } = await supabase
             .from("property_units")
             .select("id")
             .eq("id", unitId)
             .eq("property_id", propertyId)
             .maybeSingle();
 
-    if (!recoveryError && recoveredUnit) {
-        return recoveredUnit;
+        if (recovered) {
+            card.dataset.unitId = recovered.id;
+            return recovered;
+        }
+
+        throw new Error(
+            "Could not save rental unit: " +
+            (error?.message || "No confirmation received.")
+        );
     }
 
-    throw new Error(
-        "Rental unit could not be saved: " +
-        (error?.message || recoveryError?.message || "Unknown error.")
-    );
+    card.dataset.unitId = data.id;
+
+    return data;
 }
 
-// ------------------------------------------
-// GENERATE A STABLE PHOTO FILENAME
-// ------------------------------------------
+// ==========================================
+// PHOTO HASHING
+// ==========================================
 
 async function getPhotoHash(photo) {
     const buffer = await photo.arrayBuffer();
@@ -323,9 +1299,9 @@ async function getPhotoHash(photo) {
         .join("");
 }
 
-// ------------------------------------------
-// UPLOAD UNIT PHOTOGRAPHS
-// ------------------------------------------
+// ==========================================
+// UPLOAD RENTAL UNIT PHOTOS
+// ==========================================
 
 async function uploadUnitPhotos(
     userId,
@@ -333,59 +1309,50 @@ async function uploadUnitPhotos(
     propertyId,
     photos
 ) {
-    const extensionMap = {
+    const extensions = {
         "image/jpeg": "jpg",
         "image/png": "png",
         "image/webp": "webp"
     };
 
-    const folderPath =
-        `${userId}/${propertyId}/${unitId}`;
+    const folder = `${userId}/${propertyId}/${unitId}`;
 
     for (const photo of photos) {
-        const extension = extensionMap[photo.type];
+        validatePhoto(photo);
 
-        if (!extension) {
-            throw new Error(
-                `Unsupported image format: ${photo.name}`
-            );
-        }
+        const extension = extensions[photo.type];
+        const hash = await getPhotoHash(photo);
 
-        const photoHash = await getPhotoHash(photo);
-
-        const fileName = `${photoHash}.${extension}`;
-        const storagePath = `${folderPath}/${fileName}`;
+        const fileName = `${hash}.${extension}`;
+        const path = `${folder}/${fileName}`;
 
         const { data: existingFiles, error: listError } =
-            await supabase
-                .storage
+            await supabase.storage
                 .from(PHOTO_BUCKET)
-                .list(folderPath, {
-                    search: fileName
-                });
+                .list(folder, { search: fileName });
 
         if (listError) {
             throw new Error(
-                `Could not check existing photographs: ${listError.message}`
+                "Could not check existing unit photographs: " +
+                listError.message
             );
         }
 
-        const fileAlreadyUploaded = (existingFiles || []).some(
+        const alreadyUploaded = (existingFiles || []).some(
             file => file.name === fileName
         );
 
-        if (!fileAlreadyUploaded) {
-            const { error: uploadError } = await supabase
-                .storage
+        if (!alreadyUploaded) {
+            const { error } = await supabase.storage
                 .from(PHOTO_BUCKET)
-                .upload(storagePath, photo, {
+                .upload(path, photo, {
                     contentType: photo.type,
                     upsert: false
                 });
 
-            if (uploadError) {
+            if (error) {
                 throw new Error(
-                    `Could not upload ${photo.name}: ${uploadError.message}`
+                    `Could not upload ${photo.name}: ${error.message}`
                 );
             }
         }
@@ -395,70 +1362,80 @@ async function uploadUnitPhotos(
                 .from("property_unit_images")
                 .select("id")
                 .eq("unit_id", unitId)
-                .eq("storage_path", storagePath)
+                .eq("storage_path", path)
                 .maybeSingle();
 
         if (recordLookupError) {
             throw new Error(
-                `Could not check photograph records: ${recordLookupError.message}`
+                "Could not check the unit photograph record: " +
+                recordLookupError.message
             );
         }
 
         if (!existingRecord) {
-            const { error: imageRecordError } = await supabase
+            const { error } = await supabase
                 .from("property_unit_images")
                 .insert({
                     unit_id: unitId,
-                    storage_path: storagePath
+                    storage_path: path
                 });
 
-            if (imageRecordError) {
+            if (error) {
                 throw new Error(
-                    `Photograph uploaded, but its database record could not be saved: ${imageRecordError.message}`
+                    "Photograph uploaded but its database record failed: " +
+                    error.message
                 );
             }
         }
-
-        console.log("Photograph saved:", storagePath);
     }
 }
 
-// ------------------------------------------
-// UPLOAD MAIN PROPERTY COVER PHOTOGRAPH
-// ------------------------------------------
+// ==========================================
+// UPLOAD PROPERTY COVER PHOTO
+// ==========================================
 
-async function uploadPropertyCoverPhoto(propertyId, photo) {
-    const extensionMap = {
+async function uploadPropertyCoverPhoto(
+    propertyId,
+    userId,
+    photo
+) {
+    if (!photo) {
+        if (existingCover) return;
+
+        throw new Error(
+            "Please upload a main property cover photograph."
+        );
+    }
+
+    validatePhoto(photo);
+
+    if (existingCover) {
+        throw new Error(
+            "This property already has a registered cover photograph. Cover replacement is not enabled yet. Continue without selecting another cover."
+        );
+    }
+
+    const extensions = {
         "image/jpeg": "jpg",
         "image/png": "png",
         "image/webp": "webp"
     };
 
-    const extension = extensionMap[photo.type];
+    const hash = await getPhotoHash(photo);
+    const fileName = `${hash}.${extensions[photo.type]}`;
 
-    if (!extension) {
-        throw new Error(
-            "Unsupported property cover photograph format."
-        );
-    }
-
-    const photoHash = await getPhotoHash(photo);
-    const fileName = `${photoHash}.${extension}`;
-
-    const folderPath = `property-covers/${propertyId}`;
-    const storagePath = `${folderPath}/${fileName}`;
+    const folder = `property-covers/${propertyId}`;
+    const path = `${folder}/${fileName}`;
 
     const { data: existingFiles, error: listError } =
-        await supabase
-            .storage
-            .from(PHOTO_BUCKET)
-            .list(folderPath, {
-                search: fileName
-            });
+        await supabase.storage
+            .from(COVER_BUCKET)
+            .list(folder, { search: fileName });
 
     if (listError) {
         throw new Error(
-            `Could not check cover photograph: ${listError.message}`
+            "Could not check the cover photograph: " +
+            listError.message
         );
     }
 
@@ -467,74 +1444,212 @@ async function uploadPropertyCoverPhoto(propertyId, photo) {
     );
 
     if (!alreadyUploaded) {
-        const { error: uploadError } = await supabase
-            .storage
-            .from(PHOTO_BUCKET)
-            .upload(storagePath, photo, {
+        const { error } = await supabase.storage
+            .from(COVER_BUCKET)
+            .upload(path, photo, {
                 contentType: photo.type,
                 upsert: false
             });
 
-        if (uploadError) {
+        if (error) {
             throw new Error(
-                `Could not upload cover photograph: ${uploadError.message}`
+                "Could not upload property cover: " + error.message
             );
         }
     }
 
-    const { data: existingRecord, error: lookupError } =
-        await supabase
+    const { error: insertError } = await supabase
+        .from("property_images")
+        .insert({
+            property_id: propertyId,
+            storage_path: path,
+            is_cover: true
+        });
+
+    if (insertError) {
+        // Avoid silently accepting an unrelated database failure.
+        const { data: recovered } = await supabase
             .from("property_images")
             .select("id")
             .eq("property_id", propertyId)
-            .eq("storage_path", storagePath)
+            .eq("storage_path", path)
             .maybeSingle();
 
-    if (lookupError) {
-        throw new Error(
-            `Could not check cover photograph record: ${lookupError.message}`
-        );
-    }
-
-    if (!existingRecord) {
-        const { error: insertError } = await supabase
-            .from("property_images")
-            .insert({
-                property_id: propertyId,
-                storage_path: storagePath,
-                is_cover: true
-            });
-
-        if (insertError) {
+        if (!recovered) {
             throw new Error(
-                `Cover photograph uploaded, but its database record failed: ${insertError.message}`
+                "Cover uploaded but its database record failed: " +
+                insertError.message
             );
         }
     }
 
-    console.log("Property cover photograph saved:", storagePath);
+    existingCover = {
+        storage_path: path,
+        is_cover: true
+    };
 }
 
-// ------------------------------------------
+// ==========================================
+// COLLECT AND VALIDATE PROPERTY DATA
+// ==========================================
+
+function collectPropertyData() {
+    const propertyName = getFieldValue("property-name");
+    const propertyType = getFieldValue("property-type");
+    const county = getFieldValue("county");
+    const town = getFieldValue("town");
+    const estate = getFieldValue("estate");
+    const directions = getFieldValue("location");
+    const description = getFieldValue("description");
+
+    if (
+        !propertyName ||
+        !propertyType ||
+        !county ||
+        !town ||
+        !estate ||
+        !directions ||
+        !description
+    ) {
+        throw new Error(
+            "Complete all required property details before submitting."
+        );
+    }
+
+    return {
+        property_name: propertyName,
+        property_type: propertyType,
+        county,
+        town,
+        location_details: [
+            estate,
+            directions
+        ].filter(Boolean).join(" — "),
+        description
+    };
+}
+
+// ==========================================
+// COLLECT AND VALIDATE RENTAL UNITS
+// ==========================================
+
+function collectRentalUnits() {
+    const cards = getUnitCards();
+
+    if (!cards.length) {
+        throw new Error("Add at least one rental unit.");
+    }
+
+    validateUnitPhotos(cards);
+
+    const availabilityMap = {
+        Available: "available",
+        Occupied: "occupied",
+        "Coming Soon": "unavailable",
+        Reserved: "unavailable",
+        "Under Maintenance": "unavailable"
+    };
+
+    const units = cards.map(card => {
+        const get = name =>
+            card.querySelector(`[name="${name}"]`);
+
+        const number = get("unit_number[]");
+        const type = get("unit_type[]");
+        const rent = get("unit_rent[]");
+        const bedrooms = get("unit_bedrooms[]");
+        const bathrooms = get("unit_bathrooms[]");
+        const description = get("unit_description[]");
+        const availability = get("unit_availability[]");
+
+        if (
+            !number?.value.trim() ||
+            !type?.value ||
+            !rent?.value ||
+            !availability?.value
+        ) {
+            throw new Error(
+                "Complete the unit number, unit type, rent and availability for every rental unit."
+            );
+        }
+
+        const rentAmount = Number(rent.value);
+        const bedroomCount = Number(bedrooms?.value || 0);
+        const bathroomCount = Number(bathrooms?.value || 0);
+
+        if (!Number.isFinite(rentAmount) || rentAmount <= 0) {
+            throw new Error(
+                "Each rental unit must have a valid monthly rent greater than zero."
+            );
+        }
+
+        if (
+            !Number.isInteger(bedroomCount) ||
+            bedroomCount < 0 ||
+            !Number.isInteger(bathroomCount) ||
+            bathroomCount < 0
+        ) {
+            throw new Error(
+                "Bedrooms and bathrooms must be valid whole numbers."
+            );
+        }
+
+        return {
+            card,
+            data: {
+                unit_number: number.value.trim(),
+                unit_type: type.value,
+                rent_amount: rentAmount,
+                bedrooms: bedroomCount,
+                bathrooms: bathroomCount,
+                description: description?.value.trim() || null,
+                availability_status:
+                    availabilityMap[availability.value] ||
+                    availability.value.toLowerCase()
+            }
+        };
+    });
+
+    const numbers = units.map(
+        unit => unit.data.unit_number.toLowerCase()
+    );
+
+    if (new Set(numbers).size !== numbers.length) {
+        throw new Error(
+            "Each rental unit must have a unique unit number."
+        );
+    }
+
+    const submittedExistingIds = new Set(
+        units.map(unit =>
+            unit.card.dataset.originalUnitId
+        ).filter(Boolean)
+    );
+
+    for (const originalId of originalUnitIds) {
+        if (!submittedExistingIds.has(originalId)) {
+            throw new Error(
+                "An existing rental unit is missing. Existing units must remain on the form during this editing step."
+            );
+        }
+    }
+
+    return units;
+}
+
+// ==========================================
 // MAIN PROPERTY SUBMISSION
-// ------------------------------------------
+// ==========================================
 
 async function submitProperty() {
-    if (!form || !message || !submitButton) {
-        console.error("Property submission elements are missing.");
-        return;
-    }
-
-    if (isSubmitting || submitButton.disabled) {
-        return;
-    }
+    if (!form || !message || !submitButton) return;
+    if (isSubmitting || submitButton.disabled) return;
 
     isSubmitting = true;
     submitButton.disabled = true;
-    submitButton.textContent = "Submitting...";
+    submitButton.textContent = "Saving...";
 
     try {
-        // 1. Authenticate the user.
         const {
             data: { user },
             error: authError
@@ -546,17 +1661,17 @@ async function submitProperty() {
             );
         }
 
-        // 2. Verify landlord account.
-        const { data: profile, error: profileError } = await supabase
-            .from("profiles")
-            .select("role, account_status")
-            .eq("id", user.id)
-            .single();
+        const { data: profile, error: profileError } =
+            await supabase
+                .from("profiles")
+                .select("role, account_status")
+                .eq("id", user.id)
+                .single();
 
         if (profileError || !profile) {
             throw new Error(
                 "Unable to verify your LIVIO profile: " +
-                (profileError?.message || "Profile not found.")
+                (profileError?.message || "")
             );
         }
 
@@ -569,153 +1684,50 @@ async function submitProperty() {
             );
         }
 
-        // 3. Restore or create the persistent submission session.
         if (!submissionState) {
             loadSubmissionState(user.id);
         }
 
-        // 4. Validate the main property cover photograph.
-        const coverInput = document.getElementById(
-            "property-cover-image"
-        );
-
-        const coverPhoto = coverInput?.files?.[0];
-
-        validatePropertyCoverPhoto(coverPhoto);
-
-        // 5. Collect property details.
-        const propertyName =
-            document.getElementById("property-name")?.value.trim();
-
-        const propertyType =
-            document.getElementById("property-type")?.value;
-
-        const county =
-            document.getElementById("county")?.value;
-
-        const town =
-            document.getElementById("town")?.value.trim();
-
-        const estate =
-            document.getElementById("estate")?.value.trim();
-
-        const directions =
-            document.getElementById("location")?.value.trim();
-
-        const description =
-            document.getElementById("description")?.value.trim();
-
         if (
-            !propertyName ||
-            !propertyType ||
-            !county ||
-            !town
+            isEditMode &&
+            submissionState.propertyId !== editPropertyId
         ) {
             throw new Error(
-                "Please complete the required property details."
+                "The editing session does not match the property."
             );
         }
 
-        // 6. Collect rental units.
-        const unitCards = Array.from(
-            document.querySelectorAll(".unit-card")
-        );
+        const ownershipData = collectOwnershipData();
+        const propertyData = collectPropertyData();
+        const units = collectRentalUnits();
 
-        if (unitCards.length === 0) {
-            throw new Error(
-                "Add at least one rental unit before submitting."
-            );
-        }
+        const coverPhoto = getFile("property-cover-image");
 
-        validateUnitPhotos(unitCards);
-
-        const units = unitCards.map(card => {
-            const getField = name =>
-                card.querySelector(`[name="${name}"]`);
-
-            const unitNumber = getField("unit_number[]");
-            const unitType = getField("unit_type[]");
-            const unitRent = getField("unit_rent[]");
-            const unitBedrooms = getField("unit_bedrooms[]");
-            const unitBathrooms = getField("unit_bathrooms[]");
-            const unitDescription = getField("unit_description[]");
-            const unitAvailability = getField("unit_availability[]");
-
-            if (
-                !unitNumber ||
-                !unitType ||
-                !unitRent ||
-                !unitBedrooms ||
-                !unitBathrooms ||
-                !unitDescription ||
-                !unitAvailability
-            ) {
-                throw new Error(
-                    "A rental unit is missing required fields."
-                );
-            }
-
-            const availabilityMap = {
-                "Available": "available",
-                "Occupied": "occupied",
-                "Coming Soon": "unavailable"
-            };
-
-            return {
-                card,
-                data: {
-                    unit_number: unitNumber.value.trim(),
-                    unit_type: unitType.value,
-                    rent_amount: Number(unitRent.value),
-                    bedrooms: Number(unitBedrooms.value || 0),
-                    bathrooms: Number(unitBathrooms.value || 0),
-                    description:
-                        unitDescription.value.trim() || null,
-                    availability_status:
-                        availabilityMap[unitAvailability.value]
-                }
-            };
-        });
-
-        const unitNumbers = units.map(unit =>
-            unit.data.unit_number.toLowerCase()
-        );
-
-        if (new Set(unitNumbers).size !== unitNumbers.length) {
-            throw new Error(
-                "Each rental unit must have a different unit number."
-            );
-        }
-
-        // 7. Save or reuse the property.
-        const propertyData = {
-            landlord_id: user.id,
-            property_name: propertyName,
-            property_type: propertyType,
-            county: county,
-            town: town,
-            location_details: [
-                estate,
-                directions
-            ].filter(Boolean).join(" — "),
-            description: description
-        };
-
-        const property = await saveProperty(user, propertyData);
-
-        console.log("Property ID:", property.id);
-
-        // 8. Upload and register the main property cover photograph.
         showSubmissionMessage(
-            "Uploading main property cover photograph..."
+            "Saving property details..."
+        );
+
+        const property = await saveProperty(
+            user,
+            propertyData
+        );
+
+        showSubmissionMessage(
+            "Saving ownership information and uploading documents..."
+        );
+
+        await saveOwnershipRecord(
+            property.id,
+            user.id,
+            ownershipData
         );
 
         await uploadPropertyCoverPhoto(
             property.id,
+            user.id,
             coverPhoto
         );
 
-        // 9. Save rental units and their photographs.
         for (let index = 0; index < units.length; index++) {
             const unit = units[index];
 
@@ -725,12 +1737,9 @@ async function submitProperty() {
 
             const savedUnit = await saveUnit(
                 property.id,
-                unit.data
-            );
-
-            console.log(
-                `Rental unit ${index + 1}:`,
-                savedUnit.id
+                unit.data,
+                unit.card,
+                user.id
             );
 
             const photoInput = unit.card.querySelector(
@@ -741,7 +1750,7 @@ async function submitProperty() {
                 photoInput?.files || []
             );
 
-            if (photos.length > 0) {
+            if (photos.length) {
                 showSubmissionMessage(
                     `Uploading photographs for rental unit ${index + 1}...`
                 );
@@ -755,62 +1764,56 @@ async function submitProperty() {
             }
         }
 
-        // 10. Submit for administrator verification.
+        // Submit only after property, ownership, units and photos
+        // have been saved successfully.
         showSubmissionMessage(
-            "Property cover photograph, rental units and photographs saved. Submitting property..."
+            "Saving complete. Sending property for administrator review..."
         );
 
-        const {
-            data: submittedProperty,
-            error: submissionError
-        } = await supabase
-            .from("properties")
-            .update({
-                status: "submitted",
-                verification_status: "pending"
-            })
-            .eq("id", property.id)
-            .eq("landlord_id", user.id)
-            .select("id, status, verification_status")
-            .single();
+        const { data: submitted, error: submitError } =
+            await supabase
+                .from("properties")
+                .update({
+                    status: "submitted",
+                    verification_status: "pending"
+                })
+                .eq("id", property.id)
+                .eq("landlord_id", user.id)
+                .select("id, status, verification_status")
+                .single();
 
-        if (submissionError || !submittedProperty) {
+        if (submitError || !submitted) {
             throw new Error(
-                "Property and photographs were saved, but submission failed: " +
-                (submissionError?.message ||
-                    "No updated property was returned.")
+                "The property information was saved, but submission failed: " +
+                (submitError?.message || "No confirmation received.")
             );
         }
 
-        if (submittedProperty.status !== "submitted") {
+        if (submitted.status !== "submitted") {
             throw new Error(
-                "Property submission was not confirmed."
+                "The property submission was not confirmed."
             );
         }
 
-        // 11. Confirm success and clear the saved retry session.
-        clearSubmissionState(user.id);
+        if (!isEditMode) {
+            clearSubmissionState(user.id);
+        }
 
         showSubmissionMessage(
-            "Property submitted successfully! Your cover photograph, property, rental units and unit photographs are awaiting administrator verification."
+            "Property submitted successfully. Ownership documents have been received. The property is awaiting LIVIO administrator review."
         );
-
-        console.log(
-            "Successfully submitted property:",
-            submittedProperty
-        );
-
-        form.reset();
 
         submitButton.textContent = "Submitted";
         submitButton.disabled = true;
 
     } catch (error) {
-        console.error("LIVIO property submission error:", error);
+        console.error(
+            "LIVIO property submission error:",
+            error
+        );
 
         showSubmissionMessage(
-            error.message ||
-            "Something went wrong while submitting your property.",
+            error.message || "Property submission failed.",
             true
         );
 
@@ -822,11 +1825,55 @@ async function submitProperty() {
     }
 }
 
-// ------------------------------------------
-// LISTEN FOR THE EXISTING WIZARD EVENT
-// ------------------------------------------
+// ==========================================
+// PAGE INITIALISATION
+// ==========================================
+
+async function initialisePropertyForm() {
+    try {
+        const {
+            data: { user },
+            error
+        } = await supabase.auth.getUser();
+
+        if (error || !user) {
+            throw new Error(
+                "Please log in before adding or editing a property."
+            );
+        }
+
+        editPropertyId = getEditId();
+
+        if (editPropertyId) {
+            await loadExistingProperty(user);
+        } else {
+            loadSubmissionState(user.id);
+        }
+
+    } catch (error) {
+        console.error(
+            "Property form initialisation error:",
+            error
+        );
+
+        showSubmissionMessage(
+            error.message || "Could not initialise the property form.",
+            true
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+    }
+}
+
+// ==========================================
+// EVENT LISTENER
+// ==========================================
 
 window.addEventListener(
     "livio:submit-property",
     submitProperty
 );
+
+initialisePropertyForm();
