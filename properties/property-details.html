@@ -347,6 +347,155 @@
             </section>
 
 
+<!-- OWNERSHIP VERIFICATION -->
+<section class="review-section" id="ownership-verification-section">
+
+    <h2>Ownership Verification</h2>
+
+    <p>
+        Review the submitted ownership information and supporting
+        documents before making an ownership verification decision.
+    </p>
+
+    <p>
+        Ownership Status:
+        <strong id="ownership-status">Loading...</strong>
+    </p>
+
+    <h3>Registered Owner Information</h3>
+
+    <div class="details-grid">
+
+        <div class="detail-item">
+            <span>Owner Full Name</span>
+            <strong id="ownership-owner-name">Loading...</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Phone Number</span>
+            <strong id="ownership-owner-phone">Loading...</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Email Address</span>
+            <strong id="ownership-owner-email">Loading...</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Identification Type</span>
+            <strong id="ownership-owner-identification">Loading...</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Ownership Relationship</span>
+            <strong id="ownership-relationship">Loading...</strong>
+        </div>
+
+        <div class="detail-item">
+            <span>Submitted On</span>
+            <strong id="ownership-submitted-date">Loading...</strong>
+        </div>
+
+    </div>
+
+    <h3 style="margin-top:25px;">Ownership Documents</h3>
+
+    <div id="ownership-documents">
+        Loading ownership documents...
+    </div>
+
+    <div id="representative-information" style="display:none;">
+
+        <h3 style="margin-top:25px;">Authorised Representative</h3>
+
+        <div class="details-grid">
+
+            <div class="detail-item">
+                <span>Representative Name</span>
+                <strong id="ownership-representative-name">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Phone Number</span>
+                <strong id="ownership-representative-phone">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Email Address</span>
+                <strong id="ownership-representative-email">Loading...</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Identification Type</span>
+                <strong id="ownership-representative-identification">Loading...</strong>
+            </div>
+
+        </div>
+
+        <h3 style="margin-top:20px;">Representative Documents</h3>
+
+        <div id="representative-documents"></div>
+
+    </div>
+
+    <div id="ownership-review-controls" style="display:none;">
+
+        <h3 style="margin-top:25px;">Ownership Review Decision</h3>
+
+        <label for="ownership-review-reason">
+            Review notes (required for rejection or more information)
+        </label>
+
+        <textarea
+            id="ownership-review-reason"
+            placeholder="Enter ownership review notes..."
+        ></textarea>
+
+        <div class="review-actions">
+
+            <button
+                type="button"
+                class="correction-button"
+                id="ownership-mark-review"
+            >
+                Mark Under Review
+            </button>
+
+            <button
+                type="button"
+                class="approve-button"
+                id="ownership-verify"
+            >
+                Verify Ownership
+            </button>
+
+            <button
+                type="button"
+                class="correction-button"
+                id="ownership-request-information"
+            >
+                Request More Information
+            </button>
+
+            <button
+                type="button"
+                class="reject-button"
+                id="ownership-reject"
+            >
+                Reject Ownership
+            </button>
+
+        </div>
+
+    </div>
+
+    <p id="ownership-review-message" aria-live="polite">
+        Loading ownership verification information...
+    </p>
+
+</section>
+
+
             <!-- ADMINISTRATOR DECISION -->
            
 <!-- ADMINISTRATOR DECISION -->
