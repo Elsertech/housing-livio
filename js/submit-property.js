@@ -1641,6 +1641,7 @@ function collectRentalUnits() {
 // MAIN PROPERTY SUBMISSION
 // ==========================================
 
+
 async function submitProperty() {
     if (!form || !message || !submitButton) return;
     if (isSubmitting || submitButton.disabled) return;
@@ -1764,24 +1765,19 @@ async function submitProperty() {
             }
         }
 
-        // Submit only after property, ownership, units and photos
-        // have been saved successfully.
+        // Submit only after all property information,
+        // ownership records, units and photographs are saved.
         showSubmissionMessage(
             "Saving complete. Sending property for administrator review..."
         );
 
+        // Use the secure database submission function.
         const { data: submitted, error: submitError } =
-            await supabase
-                .from("properties")
-                .update({
-                    status: "submitted",
-                    verification_status: "pending"
-                })
-                .eq("id", property.id)
-                .eq("landlord_id", user.id)
-                .select("id, status, verification_status")
-                .single();
+            await supabase.rpc("submit_property_for_review", {
+                p_property_id: property.id
+            });
 
+        // Confirm the database accepted the submission.
         if (submitError || !submitted) {
             throw new Error(
                 "The property information was saved, but submission failed: " +
@@ -1789,12 +1785,17 @@ async function submitProperty() {
             );
         }
 
-        if (submitted.status !== "submitted") {
+        // Verify both returned statuses.
+        if (
+            submitted.status !== "submitted" ||
+            submitted.verification_status !== "pending"
+        ) {
             throw new Error(
                 "The property submission was not confirmed."
             );
         }
 
+        // Clear saved form state only after successful submission.
         if (!isEditMode) {
             clearSubmissionState(user.id);
         }
@@ -1828,7 +1829,6 @@ async function submitProperty() {
 // ==========================================
 // PAGE INITIALISATION
 // ==========================================
-
 async function initialisePropertyForm() {
     try {
         const {
