@@ -51,6 +51,44 @@ if (registerForm) {
 
 // LOGIN
 const loginForm = document.getElementById("login-form");
+const forgotPasswordLink = document.getElementById("forgot-password-link");
+
+if (loginForm && forgotPasswordLink) {
+    const emailInput = document.getElementById("email");
+    const updateResetLink = () => {
+        const target = new URL("forgot-password.html", window.location.href);
+        if (emailInput.value.trim()) target.searchParams.set("email", emailInput.value.trim());
+        forgotPasswordLink.href = target.href;
+    };
+    emailInput.addEventListener("input", updateResetLink);
+    updateResetLink();
+}
+
+// REQUEST PASSWORD RESET
+const forgotPasswordForm = document.getElementById("forgot-password-form");
+
+if (forgotPasswordForm) {
+    forgotPasswordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const email = document.getElementById("reset-email").value.trim();
+        const message = document.getElementById("auth-message");
+        const button = forgotPasswordForm.querySelector("button[type=submit]");
+        button.disabled = true;
+        message.textContent = "Sending reset link…";
+
+        const redirectTo = new URL("reset-password.html", window.location.href).href;
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+        button.disabled = false;
+
+        if (error) {
+            console.error("Password reset request failed:", error);
+            message.textContent = "We could not send a reset link right now. Check the email address and try again.";
+            return;
+        }
+
+        message.textContent = "If an account exists for this email, a password reset link is on its way. Check your inbox and spam folder.";
+    });
+}
 
 if (loginForm) {
     loginForm.addEventListener("submit", async (event) => {
