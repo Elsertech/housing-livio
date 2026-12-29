@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moving Services | LIVIO Residences</title>
+    <link rel="stylesheet" href="css/properties.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        .services-main { max-width: 1100px; margin: auto; padding: 60px 24px 80px; }
+        .moving-hero { padding: clamp(28px, 6vw, 58px); border-radius: 22px; background: linear-gradient(125deg, #153f35, #277457); color: white; }
+        .moving-hero h1 { max-width: 720px; margin: 12px 0; font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(36px, 6vw, 58px); line-height: 1.05; }
+        .moving-hero p { max-width: 640px; color: #e2eee7; line-height: 1.7; }
+        .moving-cta { display: inline-flex; margin-top: 14px; padding: 13px 20px; border-radius: 8px; background: #fff; color: #15543f; font-weight: 800; text-decoration: none; }
+        .moving-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 28px; }
+        .moving-option { padding: 22px; border: 1px solid #e7ebe7; border-radius: 14px; background: white; }
+        .moving-option i { color: #1c7757; font-size: 23px; }
+        .moving-option h2 { margin: 15px 0 8px; font-size: 18px; }
+        .moving-option p { margin: 0; color: #65716e; line-height: 1.6; font-size: 14px; }
+        .moving-process { margin-top: 27px; padding: 25px; border-radius: 14px; background: #f3f7f3; }
+        .moving-process h2 { margin-top: 0; }
+        .moving-process p { color: #596861; line-height: 1.65; }
+        @media (max-width: 700px) { .services-main { padding: 35px 17px 55px; } .moving-options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <header class="properties-header">
+        <nav class="properties-nav" aria-label="Main navigation">
+            <a href="index.html" class="properties-logo">LIVIO<span>.</span></a>
+            <div class="properties-links"><a href="index.html">Home</a><a href="properties.html">Find a Home</a><a href="services.html" class="active">Services</a></div>
+            <div class="properties-account"><a href="login.html" class="login-link">Login</a><a href="register.html" class="properties-cta">Get Started</a></div>
+        </nav>
+    </header>
+
+    <main class="services-main">
+        <section class="moving-hero">
+            <span class="eyebrow">LIVIO MOVING SERVICES</span>
+            <h1>Let’s make your move feel lighter.</h1>
+            <p>Moving to a new home takes planning. LIVIO tenants can request support for a small move, a full home move, or packing and moving help.</p>
+            <a class="moving-cta" href="tenant/relocation.html">Plan your move <span aria-hidden="true">→</span></a>
+        </section>
+
+        <section class="moving-options" aria-label="Moving support options">
+            <article class="moving-option"><i class="fa-solid fa-box" aria-hidden="true"></i><h2>Small move</h2><p>For a room, bedsitter, or a smaller number of belongings.</p></article>
+            <article class="moving-option"><i class="fa-solid fa-truck-moving" aria-hidden="true"></i><h2>Home move</h2><p>Share your pickup and new home details to request moving support.</p></article>
+            <article class="moving-option"><i class="fa-solid fa-boxes-packing" aria-hidden="true"></i><h2>Packing & move</h2><p>Tell the LIVIO team if you need help packing as well as moving.</p></article>
+        </section>
+
+        <section class="moving-process">
+            <h2>How it works</h2>
+            <p>Choose the support you need, provide both addresses and a preferred date, then send a quote request. If you select a verified LIVIO home, its unit address is included automatically. A request is not a confirmed booking; the LIVIO team will follow up about availability and pricing.</p>
+        </section>
+    </main>
+
+    <footer class="properties-footer"><p class="footer-copyright">&copy; 2026 LIVIO Residences. Find a home with greater confidence.</p></footer>
+</body>
+</html>

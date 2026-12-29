@@ -17,7 +17,7 @@ if (registerForm) {
         const message = document.getElementById("auth-message");
         message.textContent = "Creating your account...";
 
-        if (!["tenant", "landlord"].includes(role)) {
+        if (!["user", "landlord"].includes(role)) {
             message.textContent = "Invalid account type.";
             return;
         }
@@ -90,12 +90,41 @@ if (loginForm) {
         }
 
         const dashboards = {
-            tenant: "dashboards/tenant.html",
             landlord: "dashboards/landlord.html",
             property_manager: "dashboards/property-manager.html",
             admin: "dashboards/admin.html"
         };
 
-        window.location.href = dashboards[profile.role] || "index.html";
+        if (dashboards[profile.role]) {
+            window.location.href = dashboards[profile.role];
+            return;
+        }
+
+        const requestedNext = new URLSearchParams(window.location.search).get("next");
+        if (requestedNext) {
+            try {
+                const safeNext = new URL(requestedNext, window.location.origin);
+                if (safeNext.origin === window.location.origin && safeNext.pathname.startsWith("/")) {
+                    window.location.href = `${safeNext.pathname}${safeNext.search}${safeNext.hash}`;
+                    return;
+                }
+            } catch { /* Ignore malformed redirect values and use the role default. */ }
+        }
+
+        const { data: hasActiveTenancy, error: tenancyError } =
+            await supabase.rpc("current_user_has_active_tenancy");
+
+        if (tenancyError) {
+            message.textContent =
+                "We could not confirm tenant access. Please open your home listings, or try signing in again.";
+            window.setTimeout(() => {
+                window.location.href = "properties.html";
+            }, 1200);
+            return;
+        }
+
+        window.location.href = hasActiveTenancy
+            ? "dashboards/tenant.html"
+            : "properties.html";
     });
 }

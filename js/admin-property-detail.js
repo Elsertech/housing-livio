@@ -1028,6 +1028,7 @@ export async function loadAdminPropertyDetails(role) {
             .select(`
                 id,
                 unit_number,
+                unit_address,
                 unit_type,
                 rent_amount,
                 bedrooms,
@@ -1074,6 +1075,38 @@ export async function loadAdminPropertyDetails(role) {
             "property-type",
             property.property_type
         );
+
+        setText("property-category", property.property_category);
+        setText("property-floors", property.total_floors);
+        setText("property-total-units", property.total_units);
+        setText("property-nearby-facilities", property.nearby_facilities);
+
+        const mapLink = document.getElementById("property-map-link");
+
+        if (mapLink) {
+            let safeMapUrl = null;
+
+            try {
+                const parsedMapLink = property.map_link
+                    ? new URL(property.map_link, window.location.origin)
+                    : null;
+
+                if (parsedMapLink && ["http:", "https:"].includes(parsedMapLink.protocol)) {
+                    safeMapUrl = parsedMapLink.href;
+                }
+            } catch {
+                safeMapUrl = null;
+            }
+
+            mapLink.textContent = safeMapUrl ? "Open map" : "Not provided";
+            if (safeMapUrl) {
+                mapLink.href = safeMapUrl;
+            } else {
+                mapLink.removeAttribute("href");
+            }
+            mapLink.hidden = false;
+            mapLink.toggleAttribute("aria-disabled", !safeMapUrl);
+        }
 
         setText(
             "property-county",
@@ -1198,6 +1231,7 @@ export async function loadAdminPropertyDetails(role) {
 
                     details.textContent =
                         `Type: ${unit.unit_type || "Not specified"} | ` +
+                        `Address: ${unit.unit_address || "Not provided"} | ` +
                         `Rent: KSh ${Number(
                             unit.rent_amount || 0
                         ).toLocaleString()} | ` +

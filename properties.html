@@ -29,20 +29,22 @@
                 LIVIO<span>.</span>
             </a>
 
-            <nav class="properties-links">
+            <nav class="properties-links" id="primary-navigation">
                 <a href="index.html">Home</a>
                 <a href="properties.html" class="active">Find a Home</a>
                 <a href="services.html">Services</a>
             </nav>
 
-            <div class="properties-account">
+            <div class="properties-account" id="account-navigation">
                 <a href="login.html" class="login-link">Login</a>
                 <a href="register.html" class="properties-cta">Get Started</a>
             </div>
 
             <button class="properties-mobile-toggle"
                     id="properties-mobile-toggle"
-                    aria-label="Toggle navigation">
+                    aria-label="Open navigation"
+                    aria-controls="primary-navigation account-navigation"
+                    aria-expanded="false">
                 <i class="fas fa-bars"></i>
             </button>
 
@@ -79,7 +81,7 @@
                     <p>Search available and verified rental properties.</p>
                 </div>
 
-                <span id="property-count" class="property-count">
+                <span id="property-count" class="property-count" role="status" aria-live="polite" aria-atomic="true">
                     Loading properties...
                 </span>
             </div>
@@ -93,7 +95,10 @@
                     <input
                         type="text"
                         id="location-filter"
-                        placeholder="County, town or area">
+                        placeholder="Town, county or neighbourhood"
+                        autocomplete="address-level2"
+                        aria-describedby="location-search-help">
+                    <small id="location-search-help">Results update as you type.</small>
                 </div>
 
                 <div class="filter-field">
@@ -115,7 +120,7 @@
                         type="number"
                         id="min-price"
                         min="0"
-                        placeholder="Minimum">
+                        placeholder="No minimum">
                 </div>
 
                 <div class="filter-field">
@@ -124,7 +129,9 @@
                         type="number"
                         id="max-price"
                         min="0"
-                        placeholder="Maximum">
+                        placeholder="No maximum"
+                        aria-describedby="rent-range-help">
+                    <small id="rent-range-help" role="status" aria-live="polite">Leave blank if you have no maximum.</small>
                 </div>
 
                 <div class="filter-field">
@@ -157,6 +164,9 @@
                 <div>
                     <h2>Available properties</h2>
                     <p>Explore homes that have passed LIVIO verification.</p>
+                    <button type="button" id="toggle-saved-properties" class="saved-filter-button" aria-pressed="false">
+                        Show saved homes <span id="saved-property-count">(0)</span>
+                    </button>
                 </div>
 
                 <div class="sort-control">

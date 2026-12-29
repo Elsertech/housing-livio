@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moving Services | LIVIO</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/tenant.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        .move-page { max-width: 1120px; margin: auto; padding: 42px 24px 70px; }
+        .move-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr); gap: 25px; align-items: center; padding: 35px; border-radius: 18px; background: linear-gradient(125deg, #143e34, #216c55); color: #fff; }
+        .move-hero h1 { margin: 8px 0; font-size: clamp(30px, 4vw, 44px); }
+        .move-hero p { max-width: 620px; color: #e1eee8; line-height: 1.65; }
+        .move-hero-art { justify-self: end; display: grid; place-items: center; width: 170px; height: 150px; border: 1px solid rgba(255,255,255,.22); border-radius: 26px; background: rgba(255,255,255,.1); font-size: 66px; }
+        .move-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; margin-top: 24px; }
+        .move-card, .move-help { padding: 25px; border: 1px solid #e7ebe7; border-radius: 14px; background: #fff; }
+        .move-card h2 { margin: 0 0 7px; }
+        .move-muted { margin: 0 0 20px; color: #65716e; line-height: 1.55; }
+        .move-service-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 24px; }
+        .move-service-option { display: block; min-height: 102px; padding: 14px; border: 1px solid #dfe7e1; border-radius: 11px; cursor: pointer; }
+        .move-service-option:has(input:checked) { border-color: #176b53; background: #f0f8f2; box-shadow: inset 0 0 0 1px #176b53; }
+        .move-service-option input { margin: 0 5px 10px 0; accent-color: #176b53; }
+        .move-service-option strong, .move-service-option small { display: block; }
+        .move-service-option small { margin-top: 5px; color: #65716e; line-height: 1.4; }
+        .move-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .move-field { min-width: 0; }
+        .move-field.full { grid-column: 1 / -1; }
+        .move-field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+        .move-field input, .move-field select, .move-field textarea { width: 100%; padding: 12px 13px; border: 1px solid #dce2dd; border-radius: 8px; background: white; color: #1c2926; font: inherit; }
+        .move-field textarea { min-height: 95px; resize: vertical; }
+        .move-field input:focus-visible, .move-field select:focus-visible, .move-field textarea:focus-visible, .move-submit:focus-visible { outline: 3px solid #246c9d; outline-offset: 2px; }
+        .move-address-preview { margin-top: 8px; color: #50675c; font-size: 12px; line-height: 1.5; }
+        .move-submit { margin-top: 20px; padding: 13px 20px; border: 0; border-radius: 8px; background: #176b53; color: white; font: inherit; font-weight: 800; cursor: pointer; }
+        .move-submit:hover { background: #125740; }
+        .move-submit:disabled { opacity: .65; cursor: wait; }
+        .move-message { margin-top: 15px; padding: 12px 14px; border-radius: 8px; background: #edf7ef; color: #145b44; line-height: 1.5; }
+        .move-message.error { background: #fff0ed; color: #902f21; }
+        .move-help h2 { font-size: 19px; }
+        .move-help ul { padding-left: 20px; color: #586761; line-height: 1.65; }
+        .move-help-note { margin-top: 18px; padding: 13px; border-radius: 9px; background: #f5f8f5; color: #5b6b62; font-size: 12px; line-height: 1.55; }
+        .move-history { margin-top: 24px; }
+        .move-request-list { display: grid; gap: 10px; }
+        .move-request-item { padding: 15px; border: 1px solid #e5ebe6; border-radius: 10px; }
+        .move-request-item strong { color: #1c2926; }
+        .move-request-item p { margin: 7px 0; color: #596861; font-size: 13px; line-height: 1.5; }
+        @media (max-width: 800px) { .move-layout { grid-template-columns: 1fr; } .move-help { order: -1; } }
+        @media (max-width: 560px) { .move-page { padding: 24px 15px 50px; } .move-hero { grid-template-columns: 1fr; padding: 23px; } .move-hero-art { display: none; } .move-service-options, .move-form-grid { grid-template-columns: 1fr; } .move-field.full { grid-column: auto; } .move-card, .move-help { padding: 19px; } }
+    </style>
+</head>
+<body>
+    <header class="tenant-header">
+        <a href="../index.html" class="logo">LIVIO<span>.</span></a>
+        <nav class="tenant-nav" aria-label="Tenant navigation">
+            <a href="../dashboards/tenant.html">Discover</a>
+            <a href="../properties.html">Properties</a>
+            <a href="bookings.html">My Viewings</a>
+            <a href="applications.html">Applications</a>
+            <a href="tenancy.html">My Tenancy</a>
+            <a href="relocation.html" class="active" aria-current="page">Moving Services</a>
+        </nav>
+        <a href="../dashboards/tenant.html" class="login-link">My account</a>
+    </header>
+
+    <main class="move-page">
+        <section class="move-hero">
+            <div>
+                <p class="eyebrow">MOVE WITH LIVIO</p>
+                <h1>A smoother move starts here.</h1>
+                <p>Tell us where you’re moving from, choose your new home, and request a moving quote. We’ll help you plan the next step.</p>
+            </div>
+            <div class="move-hero-art" aria-hidden="true"><i class="fa-solid fa-truck-fast"></i></div>
+        </section>
+
+        <div class="move-layout">
+            <section class="move-card" aria-labelledby="move-form-title">
+                <h2 id="move-form-title">Request moving help</h2>
+                <p class="move-muted">Choose the kind of help you need. A LIVIO team member can follow up about your request.</p>
+
+                <form id="relocation-form">
+                    <fieldset style="border:0;padding:0;margin:0">
+                        <legend style="font-weight:700;font-size:13px">What kind of move do you need?</legend>
+                        <div class="move-service-options">
+                            <label class="move-service-option"><input type="radio" name="service-type" value="small_move" checked><strong>Small move</strong><small>A room, bedsitter or a few items</small></label>
+                            <label class="move-service-option"><input type="radio" name="service-type" value="home_move"><strong>Home move</strong><small>Moving a household to a new home</small></label>
+                            <label class="move-service-option"><input type="radio" name="service-type" value="packing_and_move"><strong>Packing & move</strong><small>Help packing and moving your items</small></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="move-form-grid">
+                        <div class="move-field full">
+                            <label for="from-address">Current pickup address</label>
+                            <textarea id="from-address" name="from-address" required minlength="8" autocomplete="street-address" placeholder="Building, street or road, estate, town and county"></textarea>
+                        </div>
+                        <div class="move-field full">
+                            <label for="destination-unit">New home / destination</label>
+                            <select id="destination-unit" name="destination-unit" required>
+                                <option value="">Loading verified available homes…</option>
+                            </select>
+                            <p id="destination-address-preview" class="move-address-preview" aria-live="polite"></p>
+                        </div>
+                        <div class="move-field full" id="manual-destination-field" hidden>
+                            <label for="manual-destination">Destination address</label>
+                            <textarea id="manual-destination" minlength="8" placeholder="Enter the full destination address"></textarea>
+                        </div>
+                        <div class="move-field">
+                            <label for="move-date">Preferred moving date</label>
+                            <input type="date" id="move-date" required>
+                        </div>
+                        <div class="move-field">
+                            <label for="contact-phone">Phone number for follow-up</label>
+                            <input type="tel" id="contact-phone" required minlength="7" autocomplete="tel" placeholder="e.g. 0712 345 678">
+                        </div>
+                        <div class="move-field full">
+                            <label for="item-summary">What are you moving? <span style="font-weight:400;color:#65716e">(optional)</span></label>
+                            <textarea id="item-summary" placeholder="For example: beds, sofa, boxes, or any large items"></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="move-submit" id="move-submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Request a moving quote</button>
+                    <p id="move-message" class="move-message" role="status" aria-live="polite" hidden></p>
+                </form>
+            </section>
+
+            <aside class="move-help">
+                <h2>Make moving day easier</h2>
+                <ul>
+                    <li>Use the full pickup address so the moving team can plan the route.</li>
+                    <li>Select a verified home to include its unique unit address.</li>
+                    <li>Share large or fragile items in the notes.</li>
+                </ul>
+                <p class="move-help-note">Sending a request is not a confirmed booking. The LIVIO team will follow up to discuss availability and pricing.</p>
+            </aside>
+        </div>
+
+        <section class="move-card move-history" aria-labelledby="move-history-title">
+            <h2 id="move-history-title">Your moving requests</h2>
+            <p id="move-history-message" class="move-muted" role="status" aria-live="polite">Loading your requests…</p>
+            <div id="move-request-list" class="move-request-list"></div>
+        </section>
+    </main>
+
+    <script type="module" src="../js/relocation.js"></script>
+</body>
+</html>

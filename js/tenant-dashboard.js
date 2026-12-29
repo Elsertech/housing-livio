@@ -148,6 +148,7 @@ async function loadAvailableProperties() {
                 id,
                 property_id,
                 unit_number,
+                unit_address,
                 unit_type,
                 rent_amount,
                 bedrooms,
@@ -253,6 +254,12 @@ function createPropertyCard(home) {
         `Unit: ${home.unit_number || "Not specified"}`
     );
 
+    const unitAddress = createElement(
+        "p",
+        "property-card-meta",
+        home.unit_address || "Unit address not provided"
+    );
+
     const price = createElement(
         "p",
         "property-card-price",
@@ -275,6 +282,7 @@ function createPropertyCard(home) {
         type,
         title,
         unitNumber,
+        unitAddress,
         price,
         features
     );
@@ -631,14 +639,22 @@ async function loadTenantDashboard() {
         const { data: profile, error: profileError } =
             await supabase
                 .from("profiles")
-                .select("full_name, role")
+                .select("full_name, role, account_status")
                 .eq("id", user.id)
                 .single();
 
         if (profileError) throw profileError;
 
-        if (profile.role !== "tenant") {
+        if (profile.account_status !== "active") {
             window.location.href = "../login.html";
+            return;
+        }
+
+        const { data: hasActiveTenancy, error: tenancyError } =
+            await supabase.rpc("current_user_has_active_tenancy");
+
+        if (tenancyError || !hasActiveTenancy) {
+            window.location.href = "../properties.html";
             return;
         }
 

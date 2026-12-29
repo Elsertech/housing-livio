@@ -120,6 +120,18 @@ function renderProperties() {
         );
 
         const typeCell = createCell(property.property_type);
+        const categoryAndUnits = [
+            property.property_category,
+            property.total_units === null || property.total_units === undefined
+                ? null
+                : `${property.total_units} declared units`
+        ].filter(Boolean).join(" · ");
+
+        if (categoryAndUnits) {
+            typeCell.textContent = [property.property_type, categoryAndUnits]
+                .filter(Boolean)
+                .join(" · ");
+        }
 
         const dateCell = createCell(
             property.created_at
@@ -178,6 +190,8 @@ async function loadAdminListings() {
                 id,
                 property_name,
                 property_type,
+                property_category,
+                total_units,
                 town,
                 county,
                 address,

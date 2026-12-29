@@ -1,5 +1,10 @@
 
 import { supabase } from "./supabase.js";
+import {
+    getSavedPropertyIds,
+    isPropertySaved,
+    toggleSavedProperty
+} from "./saved-properties.js";
 
 // ========================================
 // CONFIGURATION
@@ -9,6 +14,7 @@ const COVER_BUCKET = "property-unit-photos";
 const PHOTO_EXPIRY = 3600;
 
 let allProperties = [];
+let showSavedOnly = false;
 
 // ========================================
 // HELPERS
@@ -32,6 +38,35 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#039;"
     })[character]);
+}
+
+function updateSaveButton(button) {
+    const saved = isPropertySaved(button.dataset.propertyId);
+    const propertyName = button.dataset.propertyName || "this home";
+    button.setAttribute("aria-pressed", String(saved));
+    button.textContent = saved ? "♥ Saved" : "♡ Save home";
+    button.setAttribute(
+        "aria-label",
+        saved
+            ? `Remove ${propertyName} from saved homes`
+            : `Save ${propertyName}`
+    );
+}
+
+function updateSavedPropertyControls() {
+    const count = getSavedPropertyIds().length;
+    const countElement = getElement("saved-property-count");
+    const toggle = getElement("toggle-saved-properties");
+
+    if (countElement) countElement.textContent = `(${count})`;
+    if (toggle) {
+        toggle.setAttribute("aria-pressed", String(showSavedOnly));
+        toggle.firstChild.textContent = showSavedOnly
+            ? "Show all homes "
+            : "Show saved homes ";
+    }
+
+    document.querySelectorAll(".save-property-button").forEach(updateSaveButton);
 }
 
 // ========================================
@@ -166,6 +201,9 @@ async function loadProperties() {
                 id,
                 property_name,
                 property_type,
+                property_category,
+                total_floors,
+                total_units,
                 description,
                 county,
                 town,
@@ -327,7 +365,7 @@ function renderProperties(properties) {
             <div class="public-property-content">
 
                 <span class="public-property-type">
-                    ${escapeHTML(property.property_type || "Rental property")}
+                    ${escapeHTML(property.property_category || property.property_type || "Rental property")}
                 </span>
 
                 <h3>
@@ -347,9 +385,15 @@ function renderProperties(properties) {
 
                     <span>
                         <i class="fas fa-door-open"></i>
-                        ${property.units.length}
-                        available ${property.units.length === 1 ? "unit" : "units"}
+                        ${property.total_units ?? property.units.length}
+                        total ${Number(property.total_units ?? property.units.length) === 1 ? "unit" : "units"}
                     </span>
+
+                    ${property.total_floors !== null && property.total_floors !== undefined ? `
+                    <span>
+                        <i class="fas fa-building"></i>
+                        ${escapeHTML(property.total_floors)} floors
+                    </span>` : ""}
 
                     <span>
                         <i class="fas fa-bed"></i>
@@ -361,6 +405,16 @@ function renderProperties(properties) {
                     </span>
 
                 </div>
+
+                <button
+                    type="button"
+                    class="save-property-button"
+                    data-property-id="${escapeHTML(property.id)}"
+                    data-property-name="${escapeHTML(property.property_name || "this home") }"
+                    aria-pressed="false"
+                >
+                    ♡ Save home
+                </button>
 
                 <div class="public-property-bottom">
 
@@ -391,6 +445,12 @@ function renderProperties(properties) {
         `;
 
         container.appendChild(card);
+
+        const saveButton = card.querySelector(".save-property-button");
+        updateSaveButton(saveButton);
+        saveButton.addEventListener("click", () => {
+            toggleSavedProperty(saveButton.dataset.propertyId);
+        });
     });
 
     // Property details navigation
@@ -407,7 +467,7 @@ function renderProperties(properties) {
                 }
 
                 window.location.href =
-                    `properties/property-details.html?id=${encodeURIComponent(propertyId)}`;
+                    `properties/view-property.html?id=${encodeURIComponent(propertyId)}`;
             });
         });
 }
@@ -440,8 +500,29 @@ function filterProperties(event) {
     const location = locationElement.value.trim().toLowerCase();
     const type = typeElement.value.trim().toLowerCase();
 
-    const minPrice = Number(minPriceElement.value) || 0;
-    const maxPrice = Number(maxPriceElement.value) || Infinity;
+    const minPrice = minPriceElement.value === ""
+        ? 0
+        : Number(minPriceElement.value);
+    const maxPrice = maxPriceElement.value === ""
+        ? Infinity
+        : Number(maxPriceElement.value);
+
+    maxPriceElement.setCustomValidity(
+        maxPrice < minPrice
+            ? "Maximum rent must be the same as or higher than minimum rent."
+            : ""
+    );
+
+    const rangeHelp = getElement("rent-range-help");
+    if (rangeHelp) {
+        rangeHelp.textContent = maxPrice < minPrice
+            ? "Maximum rent must be the same as or higher than minimum rent."
+            : "Leave blank if you have no maximum.";
+    }
+
+    if (maxPriceElement.validationMessage) {
+        return;
+    }
 
     const bedrooms = bedroomsElement.value;
 
@@ -460,12 +541,15 @@ function filterProperties(event) {
         const locationMatches =
             !location || searchableLocation.includes(location);
 
-        const typeMatches =
-            !type ||
-            String(property.property_type || "").toLowerCase() === type ||
+        const typeMatches = !type || [
+            property.property_type,
+            property.property_category
+        ].some(value => String(value || "").toLowerCase().includes(type)) ||
             property.units.some(unit =>
-                String(unit.unit_type || "").toLowerCase() === type
+                String(unit.unit_type || "").toLowerCase().includes(type)
             );
+
+        const savedMatches = !showSavedOnly || isPropertySaved(property.id);
 
         const unitMatches = property.units.filter(unit => {
 
@@ -495,7 +579,8 @@ function filterProperties(event) {
 
         property.filteredUnits = unitMatches;
 
-        return locationMatches &&
+        return savedMatches &&
+            locationMatches &&
             typeMatches &&
             unitMatches.length > 0;
     });
@@ -581,6 +666,12 @@ function clearFilters() {
     sortAndRender(allProperties);
 }
 
+function toggleSavedFilter() {
+    showSavedOnly = !showSavedOnly;
+    updateSavedPropertyControls();
+    filterProperties();
+}
+
 // ========================================
 // MOBILE NAVIGATION
 // ========================================
@@ -588,13 +679,37 @@ function clearFilters() {
 function setupMobileNavigation() {
     const button = getElement("properties-mobile-toggle");
     const navigation = document.querySelector(".properties-links");
+    const accountNavigation = getElement("account-navigation");
 
-    if (!button || !navigation) {
+    if (!button || !navigation || !accountNavigation) {
         return;
     }
 
+    const closeNavigation = () => {
+        navigation.classList.remove("mobile-open");
+        accountNavigation.classList.remove("mobile-open");
+        button.setAttribute("aria-expanded", "false");
+        button.setAttribute("aria-label", "Open navigation");
+    };
+
     button.addEventListener("click", () => {
-        navigation.classList.toggle("mobile-open");
+        const isOpen = button.getAttribute("aria-expanded") === "true";
+        navigation.classList.toggle("mobile-open", !isOpen);
+        accountNavigation.classList.toggle("mobile-open", !isOpen);
+        button.setAttribute("aria-expanded", String(!isOpen));
+        button.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeNavigation();
+    });
+
+    navigation.addEventListener("click", event => {
+        if (event.target.closest("a")) closeNavigation();
+    });
+
+    accountNavigation.addEventListener("click", event => {
+        if (event.target.closest("a")) closeNavigation();
     });
 }
 
@@ -607,16 +722,38 @@ document.addEventListener("DOMContentLoaded", () => {
     getElement("property-filter-form")
         ?.addEventListener("submit", filterProperties);
 
+    ["location-filter", "min-price", "max-price"].forEach(id => {
+        getElement(id)?.addEventListener("input", filterProperties);
+    });
+
+    ["type-filter", "bedrooms-filter"].forEach(id => {
+        getElement(id)?.addEventListener("change", filterProperties);
+    });
+
     getElement("sort-properties")
         ?.addEventListener("change", filterProperties);
 
     getElement("clear-property-filters")
         ?.addEventListener("click", clearFilters);
 
+    getElement("toggle-saved-properties")
+        ?.addEventListener("click", toggleSavedFilter);
+
+    window.addEventListener("livio:saved-properties-changed", () => {
+        updateSavedPropertyControls();
+        if (showSavedOnly) filterProperties();
+    });
+
+    window.addEventListener("storage", () => {
+        updateSavedPropertyControls();
+        if (showSavedOnly) filterProperties();
+    });
+
     getElement("retry-properties")
         ?.addEventListener("click", loadProperties);
 
     setupMobileNavigation();
+    updateSavedPropertyControls();
 
     loadProperties();
 });

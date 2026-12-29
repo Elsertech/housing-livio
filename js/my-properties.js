@@ -63,14 +63,20 @@ async function loadMyProperties() {
                 id,
                 property_name,
                 property_type,
+                address,
                 county,
                 town,
                 status,
                 verification_status,
+                rent_payment_channel,
+                rent_payment_account_name,
+                rent_payment_account_number,
+                rent_payment_instructions,
                 created_at,
                 property_units (
                     id,
                     unit_number,
+                    unit_address,
                     rent_amount,
                     availability_status
                 )
@@ -133,7 +139,8 @@ async function loadMyProperties() {
             const location = document.createElement("p");
             location.className = "property-location";
             location.textContent =
-                `${property.town || ""}, ${property.county || ""}`;
+                [property.address, property.town, property.county]
+                    .filter(Boolean).join(", ");
 
             const status = document.createElement("span");
             status.className = "property-status";
@@ -150,12 +157,84 @@ async function loadMyProperties() {
                 `Rental units: ${unitCount} | ` +
                 `Verification: ${(property.verification_status || "pending").replaceAll("_", " ")}`;
 
+            const unitAddresses = document.createElement("p");
+            unitAddresses.className = "property-details";
+            unitAddresses.textContent = (property.property_units || [])
+                .map(unit => `${unit.unit_number || "Unit"}: ${unit.unit_address || "Address not provided"}`)
+                .join("\n");
+
+            const accountSummary = document.createElement("p");
+            accountSummary.className = "property-details";
+            accountSummary.textContent = property.rent_payment_account_number
+                ? `Public rent account: ${property.rent_payment_channel?.replaceAll("_", " ")} · ${property.rent_payment_account_name} · ${property.rent_payment_account_number}`
+                : "Public rent account: not set";
+
+            const accountEditor = document.createElement("details");
+            accountEditor.style.marginTop = "15px";
+            const accountSummaryToggle = document.createElement("summary");
+            accountSummaryToggle.textContent = property.rent_payment_account_number
+                ? "Update public rent account"
+                : "Set public rent account";
+            accountSummaryToggle.style.cursor = "pointer";
+            accountSummaryToggle.style.fontWeight = "700";
+            accountSummaryToggle.style.color = "#176b53";
+            const accountForm = document.createElement("form");
+            accountForm.style.display = "grid";
+            accountForm.style.gap = "9px";
+            accountForm.style.marginTop = "10px";
+            const channel = document.createElement("select");
+            channel.required = true;
+            for (const [value, label] of [["", "Select payment channel"], ["mpesa_paybill", "M-Pesa Paybill"], ["mpesa_till", "M-Pesa Till"], ["bank_transfer", "Bank transfer"]]) {
+                channel.add(new Option(label, value, value === property.rent_payment_channel, value === property.rent_payment_channel));
+            }
+            const accountName = document.createElement("input");
+            accountName.required = true; accountName.maxLength = 120; accountName.placeholder = "Public account name"; accountName.value = property.rent_payment_account_name || "";
+            const accountNumber = document.createElement("input");
+            accountNumber.required = true; accountNumber.maxLength = 80; accountNumber.placeholder = "Public account number"; accountNumber.value = property.rent_payment_account_number || "";
+            const instructions = document.createElement("textarea");
+            instructions.maxLength = 600; instructions.rows = 3; instructions.placeholder = "Optional payment instructions"; instructions.value = property.rent_payment_instructions || "";
+            const saveAccount = document.createElement("button");
+            saveAccount.type = "submit"; saveAccount.textContent = "Save public account";
+            saveAccount.style.cssText = "padding:10px 14px;border:0;border-radius:7px;background:#176b53;color:#fff;font-weight:700;cursor:pointer";
+            const formMessage = document.createElement("p");
+            formMessage.setAttribute("role", "status"); formMessage.setAttribute("aria-live", "polite");
+            accountForm.append(channel, accountName, accountNumber, instructions, saveAccount, formMessage);
+            accountForm.addEventListener("submit", async event => {
+                event.preventDefault();
+                saveAccount.disabled = true;
+                formMessage.textContent = "Saving account details…";
+                const { error: saveError } = await supabase.rpc("update_own_property_public_rent_account", {
+                    p_property_id: property.id,
+                    p_channel: channel.value,
+                    p_account_name: accountName.value.trim(),
+                    p_account_number: accountNumber.value.trim(),
+                    p_instructions: instructions.value.trim() || null
+                });
+                saveAccount.disabled = false;
+                if (saveError) {
+                    console.error("Public rent account update failed:", saveError);
+                    formMessage.textContent = "Could not save the account. Please check the details and try again.";
+                    return;
+                }
+                property.rent_payment_channel = channel.value;
+                property.rent_payment_account_name = accountName.value.trim();
+                property.rent_payment_account_number = accountNumber.value.trim();
+                property.rent_payment_instructions = instructions.value.trim();
+                accountSummary.textContent = `Public rent account: ${property.rent_payment_channel.replaceAll("_", " ")} · ${property.rent_payment_account_name} · ${property.rent_payment_account_number}`;
+                accountSummaryToggle.textContent = "Update public rent account";
+                formMessage.textContent = "Public account saved. It will show on the verified property page.";
+            });
+            accountEditor.append(accountSummaryToggle, accountForm);
+
             card.append(
                 imageContainer,
                 title,
                 location,
                 status,
-                details
+                details,
+                unitAddresses,
+                accountSummary,
+                accountEditor
             );
 
             // Allow editing only for drafts and correction-requested listings

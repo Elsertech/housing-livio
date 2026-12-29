@@ -86,6 +86,34 @@ body {
     background: #dc7614;
 }
 
+.saved-filter-button,
+.save-property-button {
+    border: 1px solid #e4d5c7;
+    border-radius: 8px;
+    padding: 9px 13px;
+    background: #fffaf5;
+    color: #75400f;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.saved-filter-button { margin-top: 14px; }
+
+.saved-filter-button[aria-pressed="true"],
+.save-property-button[aria-pressed="true"] {
+    border-color: #b84c30;
+    background: #fff0ec;
+    color: #9a2e16;
+}
+
+.saved-filter-button:focus-visible,
+.save-property-button:focus-visible {
+    outline: 3px solid #1b5e8a;
+    outline-offset: 3px;
+}
+
 .properties-mobile-toggle {
     display: none;
     border: 1px solid var(--livio-border);
@@ -549,6 +577,25 @@ body {
         gap: 20px;
         background: white;
         border-bottom: 1px solid var(--livio-border);
+    }
+
+    .properties-account.mobile-open {
+        display: flex !important;
+        position: absolute;
+        top: 187px;
+        left: 0;
+        right: 0;
+        padding: 0 22px 20px;
+        justify-content: flex-start;
+        background: white;
+        border-bottom: 1px solid var(--livio-border);
+    }
+
+    .filter-field small {
+        display: block;
+        margin-top: 5px;
+        color: var(--livio-grey);
+        font-size: 12px;
     }
 
     .properties-account {

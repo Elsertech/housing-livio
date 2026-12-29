@@ -409,24 +409,24 @@ async function loadExistingOwnershipRecord(propertyId) {
     const { data, error } = await supabase
         .from("property_ownership_records")
         .select(`
-            id,
-            property_id,
-            submitted_by,
-            relationship,
-            owner_full_name,
-            owner_phone,
-            owner_email,
-            identification_type,
-            ownership_document_path,
-            owner_identity_document_path,
-            authorization_document_path,
-            representative_full_name,
-            representative_phone,
-            representative_email,
-            representative_identification_type,
-            representative_identity_document_path,
-            verification_status
-        `)
+    id,
+    property_id,
+    submitted_by,
+    relationship,
+    owner_full_name,
+    owner_phone,
+    owner_email,
+    identification_type,
+    ownership_document_path,
+    owner_identity_document_path,
+    authorization_document_path,
+    representative_full_name,
+    representative_phone,
+    representative_email,
+    representative_identification_type,
+    representative_identity_document_path,
+    verification_status
+`)
         .eq("property_id", propertyId)
         .maybeSingle();
 
@@ -986,8 +986,18 @@ async function loadExistingProperty(user) {
             landlord_id,
             property_name,
             property_type,
+            property_category,
+            total_floors,
+            total_units,
+            map_link,
+            nearby_facilities,
+            rent_payment_channel,
+            rent_payment_account_name,
+            rent_payment_account_number,
+            rent_payment_instructions,
             county,
             town,
+            address,
             location_details,
             description,
             status,
@@ -1024,8 +1034,18 @@ async function loadExistingProperty(user) {
 
     setFieldValue("property-name", property.property_name);
     setFieldValue("property-type", property.property_type);
+    setFieldValue("property-category", property.property_category);
+    setFieldValue("floors", property.total_floors);
+    setFieldValue("total-units", property.total_units);
+    setFieldValue("map-link", property.map_link);
+    setFieldValue("nearby", property.nearby_facilities);
+    setFieldValue("rent-payment-channel", property.rent_payment_channel);
+    setFieldValue("rent-payment-account-name", property.rent_payment_account_name);
+    setFieldValue("rent-payment-account-number", property.rent_payment_account_number);
+    setFieldValue("rent-payment-instructions", property.rent_payment_instructions);
     setFieldValue("county", property.county);
     setFieldValue("town", property.town);
+    setFieldValue("property-address", property.address);
     setFieldValue("description", property.description || "");
 
     const locationDetails = property.location_details || "";
@@ -1132,6 +1152,20 @@ async function loadExistingProperty(user) {
 // SAVE PROPERTY DETAILS
 // ==========================================
 
+function describeAddressConflict(error, fallback) {
+    const errorText = String(error?.message || "");
+
+    if (error?.code === "23505" && errorText.includes("properties_canonical_address_unique")) {
+        return "This property address is already registered. Check the address or contact LIVIO support.";
+    }
+
+    if (error?.code === "23505" && errorText.includes("property_units_property_unit_number_unique")) {
+        return "This unit number is already in use at this property. Give each unit a different identifier.";
+    }
+
+    return `${fallback}: ${errorText || "Unknown error."}`;
+}
+
 async function saveProperty(user, propertyData) {
     const propertyId = submissionState.propertyId;
 
@@ -1158,9 +1192,10 @@ async function saveProperty(user, propertyData) {
             .eq("landlord_id", user.id);
 
         if (error) {
-            throw new Error(
-                "Could not update property details: " + error.message
-            );
+            throw new Error(describeAddressConflict(
+                error,
+                "Could not update property details"
+            ));
         }
 
         return existingProperty;
@@ -1192,8 +1227,10 @@ async function saveProperty(user, propertyData) {
     if (recovered) return recovered;
 
     throw new Error(
-        "Property could not be saved: " +
-        (error?.message || recoveryError?.message || "Unknown error.")
+        describeAddressConflict(
+            error || recoveryError,
+            "Property could not be saved"
+        )
     );
 }
 
@@ -1201,8 +1238,18 @@ async function saveProperty(user, propertyData) {
 // SAVE RENTAL UNIT
 // ==========================================
 
-async function saveUnit(propertyId, unitData, card, userId) {
+async function saveUnit(propertyId, unitData, card, userId, propertyData) {
     let unitId = card.dataset.unitId;
+    const unitRecord = {
+        ...unitData,
+        unit_address: [
+            `Unit ${unitData.unit_number}`,
+            propertyData.address,
+            propertyData.town,
+            propertyData.county,
+            "Kenya"
+        ].filter(Boolean).join(", ")
+    };
 
     if (!unitId) {
         const unitKey = unitData.unit_number.toLowerCase();
@@ -1234,14 +1281,15 @@ async function saveUnit(propertyId, unitData, card, userId) {
     if (existingUnit) {
         const { error } = await supabase
             .from("property_units")
-            .update(unitData)
+            .update(unitRecord)
             .eq("id", unitId)
             .eq("property_id", propertyId);
 
         if (error) {
-            throw new Error(
-                "Could not update rental unit: " + error.message
-            );
+            throw new Error(describeAddressConflict(
+                error,
+                "Could not update rental unit"
+            ));
         }
 
         card.dataset.unitId = unitId;
@@ -1253,7 +1301,7 @@ async function saveUnit(propertyId, unitData, card, userId) {
         .insert({
             id: unitId,
             property_id: propertyId,
-            ...unitData
+            ...unitRecord
         })
         .select("id")
         .single();
@@ -1272,8 +1320,10 @@ async function saveUnit(propertyId, unitData, card, userId) {
         }
 
         throw new Error(
-            "Could not save rental unit: " +
-            (error?.message || "No confirmation received.")
+            describeAddressConflict(
+                error,
+                "Could not save rental unit"
+            )
         );
     }
 
@@ -1496,8 +1546,18 @@ async function uploadPropertyCoverPhoto(
 function collectPropertyData() {
     const propertyName = getFieldValue("property-name");
     const propertyType = getFieldValue("property-type");
+    const propertyCategory = getFieldValue("property-category");
+    const floorsValue = getFieldValue("floors");
+    const totalUnitsValue = getFieldValue("total-units");
+    const mapLink = getFieldValue("map-link");
+    const nearbyFacilities = getFieldValue("nearby");
+    const rentPaymentChannel = getFieldValue("rent-payment-channel");
+    const rentPaymentAccountName = getFieldValue("rent-payment-account-name");
+    const rentPaymentAccountNumber = getFieldValue("rent-payment-account-number");
+    const rentPaymentInstructions = getFieldValue("rent-payment-instructions");
     const county = getFieldValue("county");
     const town = getFieldValue("town");
+    const propertyAddress = getFieldValue("property-address");
     const estate = getFieldValue("estate");
     const directions = getFieldValue("location");
     const description = getFieldValue("description");
@@ -1507,18 +1567,76 @@ function collectPropertyData() {
         !propertyType ||
         !county ||
         !town ||
+        !propertyAddress ||
         !estate ||
         !directions ||
-        !description
+        !description ||
+        !rentPaymentChannel ||
+        !rentPaymentAccountName ||
+        !rentPaymentAccountNumber
     ) {
         throw new Error(
             "Complete all required property details before submitting."
         );
     }
 
+    if (!floorsValue || !totalUnitsValue) {
+        throw new Error(
+            "Enter the total number of floors and declared rental units."
+        );
+    }
+
+    const totalFloors = Number(floorsValue);
+    const totalUnits = Number(totalUnitsValue);
+
+    if (
+        !Number.isInteger(totalFloors) ||
+        totalFloors < 0
+    ) {
+        throw new Error(
+            "The number of floors must be a whole number starting from zero."
+        );
+    }
+
+    if (
+        !Number.isInteger(totalUnits) ||
+        totalUnits < 1
+    ) {
+        throw new Error(
+            "The declared total rental units must be a whole number of at least one."
+        );
+    }
+
+    if (mapLink) {
+        try {
+            const parsedMapLink = new URL(mapLink);
+
+            if (
+                parsedMapLink.protocol !== "https:" &&
+                parsedMapLink.protocol !== "http:"
+            ) {
+                throw new Error();
+            }
+        } catch {
+            throw new Error(
+                "Enter a valid Google Maps link or leave the field blank."
+            );
+        }
+    }
+
     return {
         property_name: propertyName,
         property_type: propertyType,
+        address: propertyAddress,
+        property_category: propertyCategory || null,
+        total_floors: totalFloors,
+        total_units: totalUnits,
+        map_link: mapLink || null,
+        nearby_facilities: nearbyFacilities || null,
+        rent_payment_channel: rentPaymentChannel,
+        rent_payment_account_name: rentPaymentAccountName,
+        rent_payment_account_number: rentPaymentAccountNumber,
+        rent_payment_instructions: rentPaymentInstructions || null,
         county,
         town,
         location_details: [
@@ -1538,6 +1656,23 @@ function collectRentalUnits() {
 
     if (!cards.length) {
         throw new Error("Add at least one rental unit.");
+    }
+
+    const declaredTotal = Number(getFieldValue("total-units"));
+
+    if (
+        !Number.isInteger(declaredTotal) ||
+        declaredTotal < 1
+    ) {
+        throw new Error(
+            "Enter a valid declared total of rental units in Stage 1."
+        );
+    }
+
+    if (cards.length > declaredTotal) {
+        throw new Error(
+            `You declared ${declaredTotal} total rental units, but entered ${cards.length}. You cannot register more units than the declared total.`
+        );
     }
 
     validateUnitPhotos(cards);
@@ -1740,7 +1875,8 @@ async function submitProperty() {
                 property.id,
                 unit.data,
                 unit.card,
-                user.id
+                user.id,
+                propertyData
             );
 
             const photoInput = unit.card.querySelector(

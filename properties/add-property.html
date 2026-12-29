@@ -146,6 +146,18 @@
 
         .step-item.completed { color: #333; }
 
+        .wizard-step-status {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
         .form-card { padding: 30px; }
 
         .step-content { display: none; }
@@ -455,8 +467,8 @@
         <aside class="step-sidebar">
             <h3>Property submission</h3>
 
-            <div class="step-list">
-                <div class="step-item active" data-step="1">
+            <div class="step-list" aria-label="Property submission steps">
+                <div class="step-item active" data-step="1" aria-current="step">
                     <span class="step-number">1</span>
                     <span>Property Details</span>
                 </div>
@@ -477,6 +489,7 @@
                     <span>Media & Review</span>
                 </div>
             </div>
+            <p id="wizard-step-status" class="wizard-step-status" role="status" aria-live="polite"></p>
         </aside>
 
         <main class="form-card">
@@ -602,6 +615,12 @@
                             <input type="text" id="town" name="town" required placeholder="e.g. Ruiru">
                         </div>
 
+                        <div class="form-group full">
+                            <label for="property-address">Property Street / Building Address <span class="required">*</span></label>
+                            <input type="text" id="property-address" name="address" required maxlength="220" autocomplete="street-address" placeholder="Building name, street or road, estate">
+                            <small class="hint">This is the property’s shared address. LIVIO adds each rental unit number to create its own unit address.</small>
+                        </div>
+
                         <div class="form-group">
                             <label for="estate">Estate / Neighbourhood <span class="required">*</span></label>
                             <input type="text" id="estate" name="estate" required placeholder="e.g. Membley">
@@ -609,7 +628,15 @@
 
                         <div class="form-group">
                             <label for="floors">Number of Floors</label>
-                            <input type="number" id="floors" name="floors" min="1" placeholder="e.g. 5">
+                            <input
+                                type="number"
+                                id="floors"
+                                name="floors"
+                                min="0"
+                                step="1"
+                                required
+                                placeholder="e.g. 0 for ground floor only"
+                            >
                         </div>
 
                         <div class="form-group">
@@ -635,6 +662,38 @@
                         <div class="form-group full">
                             <label for="nearby">Nearby Facilities</label>
                             <textarea id="nearby" name="nearby_facilities" placeholder="Schools, hospitals, shopping centres, public transport..."></textarea>
+                        </div>
+
+                        <div class="form-group full">
+                            <div class="subsection">Public rent payment account</div>
+                            <small class="hint">Enter the public account that receives rent for this property. All its units can pay into this account; each active tenancy gets a unique LIVIO payment code so payments can be matched to the right unit.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rent-payment-channel">Payment channel <span class="required">*</span></label>
+                            <select id="rent-payment-channel" name="rent_payment_channel" required>
+                                <option value="">Select payment channel</option>
+                                <option value="mpesa_paybill">M-Pesa Paybill</option>
+                                <option value="mpesa_till">M-Pesa Till</option>
+                                <option value="bank_transfer">Bank transfer</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rent-payment-account-name">Public account name <span class="required">*</span></label>
+                            <input type="text" id="rent-payment-account-name" name="rent_payment_account_name" required maxlength="120" placeholder="Name tenants should see">
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="rent-payment-account-number">Public account number <span class="required">*</span></label>
+                            <input type="text" id="rent-payment-account-number" name="rent_payment_account_number" required maxlength="80" autocomplete="off" placeholder="Paybill, Till, or bank account number">
+                            <small class="hint">This is shown to tenants on verified property pages. Do not enter a PIN, password, or secret.</small>
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="rent-payment-instructions">Payment instructions</label>
+                            <textarea id="rent-payment-instructions" name="rent_payment_instructions" maxlength="600" placeholder="For example: Enter your LIVIO payment code in the account/reference field."></textarea>
+                            <small class="hint">Tenants should use the unique LIVIO code shown on their tenancy page as the payment reference.</small>
                         </div>
 
                     </div>
@@ -1100,10 +1159,14 @@
                         <h3>Property information</h3>
                         <div class="review-row"><span>Property name</span><span id="review-name">Not entered</span></div>
                         <div class="review-row"><span>Property type</span><span id="review-type">Not entered</span></div>
+                        <div class="review-row"><span>Category</span><span id="review-category">Not selected</span></div>
+                        <div class="review-row"><span>Property address</span><span id="review-address">Not entered</span></div>
                         <div class="review-row"><span>Location</span><span id="review-location">Not entered</span></div>
+                        <div class="review-row"><span>Floors</span><span id="review-floors">Not entered</span></div>
                         <div class="review-row"><span>Total units declared</span><span id="review-total">0</span></div>
                         <div class="review-row"><span>Units entered</span><span id="review-units">1</span></div>
                         <div class="review-row"><span>Registered property owner</span><span id="review-owner">Not entered</span></div>
+                        <div class="review-row"><span>Public rent account</span><span id="review-payment-account">Not entered</span></div>
                     </div>
 
                     <label class="choice">
@@ -1230,7 +1293,27 @@ function showStep(step) {
 
         item.classList.toggle("active", number === step);
         item.classList.toggle("completed", number < step);
+
+        if (number === step) {
+            item.setAttribute("aria-current", "step");
+        } else {
+            item.removeAttribute("aria-current");
+        }
     });
+
+    const stepStatus = document.getElementById("wizard-step-status");
+    const activeStepItem = document.querySelector(`.step-item[data-step="${step}"]`);
+    const activeSection = document.querySelector(`.step-content[data-content="${step}"]`);
+    const activeHeading = activeSection?.querySelector(".section-heading h2");
+
+    if (stepStatus && activeStepItem) {
+        stepStatus.textContent = `Step ${step} of ${totalSteps}: ${activeStepItem.lastElementChild.textContent.trim()}`;
+    }
+
+    if (activeHeading) {
+        activeHeading.tabIndex = -1;
+        activeHeading.focus({ preventScroll: true });
+    }
 
     previousBtn.disabled = step === 1;
 
@@ -1439,6 +1522,15 @@ function updateReview() {
     document.getElementById("review-type").textContent =
         getValue("property-type") || "Not entered";
 
+    document.getElementById("review-category").textContent =
+        getValue("property-category") || "Not selected";
+
+    document.getElementById("review-address").textContent =
+        getValue("property-address") || "Not entered";
+
+    document.getElementById("review-floors").textContent =
+        getValue("floors") || "0";
+
     document.getElementById("review-location").textContent =
         [
             getValue("estate"),
@@ -1464,6 +1556,14 @@ function updateReview() {
 
     document.getElementById("review-owner").textContent =
         `${ownerName} (${relationship})`;
+
+    const paymentChannel = getValue("rent-payment-channel");
+    const paymentAccountName = getValue("rent-payment-account-name");
+    const paymentAccountNumber = getValue("rent-payment-account-number");
+    document.getElementById("review-payment-account").textContent =
+        paymentChannel && paymentAccountName && paymentAccountNumber
+            ? `${paymentChannel.replaceAll("_", " ")} · ${paymentAccountName} · ${paymentAccountNumber}`
+            : "Not entered";
 }
 
 // ==========================================
